@@ -56,10 +56,29 @@ jobs:
             const isAdd = prBody.includes('- [x] 新增在线术语表') || prBody.includes('- [X] 新增在线术语表');
             const isUpdate = prBody.includes('- [x] 更新已有在线术语表') || prBody.includes('- [X] 更新已有在线术语表');
 
-            const matchName = prBody.match(/作品原名[^\n]*\n+([^\n#\-]+)/i);
-            let workTitle = (matchName && matchName[1] && !matchName[1].includes('{例如：'))
-              ? matchName[1].trim()
-              : '';
+            const extractWorkTitle = (body) => {
+              const lines = body.split('\n');
+              for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.includes('作品原名') && (line.includes('：') || line.includes(':'))) {
+                  const sepIdx = line.indexOf('：') !== -1 ? line.indexOf('：') : line.indexOf(':');
+                  const cleanVal = (raw) => raw.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, '').trim();
+                  const isPlaceholder = (v) => !v || /^(例如|eg|e\.g\.)[:：]?/i.test(v) || v.includes('梦想协奏曲') || v.includes('BanG Dream') || v.includes('无期迷途');
+                  const after = cleanVal(line.substring(sepIdx + 1));
+                  if (!isPlaceholder(after)) return after;
+                  for (let j = i + 1; j < lines.length; j++) {
+                    const nextLine = lines[j].trim();
+                    if (!nextLine) continue;
+                    if (nextLine.startsWith('-') || nextLine.startsWith('*') || nextLine.startsWith('#')) break;
+                    const val = cleanVal(nextLine);
+                    if (!isPlaceholder(val)) return val;
+                  }
+                }
+              }
+              return '';
+            };
+
+            let workTitle = extractWorkTitle(prBody);
 
             if (!workTitle) {
               try {
@@ -68,7 +87,7 @@ jobs:
                   repo: context.repo.repo,
                   pull_number: context.issue.number,
                 });
-                const gFile = files.find(f => f.filename.startsWith('glossaries/') && !f.endsWith('.json'));
+                const gFile = files.find(f => f.filename.startsWith('glossaries/') && !f.filename.endsWith('.json'));
                 if (gFile) {
                   const base = gFile.filename.split('/').pop().replace(/\.txt$/, '');
                   workTitle = base.replace(/_/g, ' ');
@@ -188,7 +207,7 @@ jobs:
               fs.writeFileSync("linter_report.md", "");
               process.exit(0);
             }
-            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", "${{ github.event.pull_request.head.ref }}", ...targets];
+            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", "${{ github.event.pull_request.head.ref }}", "--base-dir", "../base_repo", ...targets];
             const proc = spawnSync("node", args, { encoding: "utf-8" });
             fs.writeFileSync("linter_report.md", proc.stdout || "");
             if (proc.stderr) console.error(proc.stderr);
@@ -545,7 +564,7 @@ jobs:
                   let after = line.substring(sepIdx + 1).trim();
                   if (after) {
                     let val = after.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, "").trim();
-                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途")) {
+                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途") && !val.includes("無期迷途，Path to Nowhere") && !val.includes("무기미도")) {
                       return val;
                     }
                   }
@@ -554,7 +573,7 @@ jobs:
                     if (!nextLine) continue;
                     if (nextLine.startsWith("-") || nextLine.startsWith("*") || nextLine.startsWith("#")) break;
                     let val = nextLine.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, "").trim();
-                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途")) {
+                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途") && !val.includes("無期迷途，Path to Nowhere") && !val.includes("무기미도")) {
                       return val;
                     }
                   }

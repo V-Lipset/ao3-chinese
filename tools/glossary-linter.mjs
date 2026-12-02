@@ -1122,14 +1122,22 @@ const isMainModule = Boolean(
 );
 if (isMainModule) {
   const args = process.argv.slice(2);
-  let shouldFix = args.includes('--fix');
+  let shouldFix = false;
   let headBranch = 'main';
-  const branchIdx = args.indexOf('--head-branch');
-  if (branchIdx !== -1 && args[branchIdx + 1]) {
-    headBranch = args[branchIdx + 1];
+  let baseDir = '';
+  const explicitFiles = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--fix') {
+      shouldFix = true;
+    } else if (a === '--head-branch' && args[i + 1]) {
+      headBranch = args[++i];
+    } else if (a === '--base-dir' && args[i + 1]) {
+      baseDir = path.resolve(args[++i]);
+    } else if (!a.startsWith('--') && (a.endsWith('.txt') || fs.existsSync(a))) {
+      explicitFiles.push(a);
+    }
   }
-
-  const explicitFiles = args.filter(a => !a.startsWith('--') && (a.endsWith('.txt') || fs.existsSync(a)));
 
   const glossariesDir = path.resolve('glossaries');
   let autoFixed = [];
@@ -1155,7 +1163,17 @@ if (isMainModule) {
   for (const f of filesToLint) {
     const full = path.isAbsolute(f) ? f : path.resolve(f);
     if (fs.existsSync(full) && fs.statSync(full).isFile()) {
-      reports.push(lintGlossaryFile(full));
+      let baseBranchContent = null;
+      if (baseDir && fs.existsSync(baseDir)) {
+        const rel = path.relative(process.cwd(), full);
+        const candidates = [path.join(baseDir, rel)];
+        if (rel.endsWith('.txt')) candidates.push(path.join(baseDir, rel.slice(0, -4)));
+        const basePath = candidates.find(p => fs.existsSync(p) && fs.statSync(p).isFile());
+        if (basePath) {
+          baseBranchContent = fs.readFileSync(basePath, 'utf-8');
+        }
+      }
+      reports.push(lintGlossaryFile(full, baseBranchContent));
     }
   }
 
