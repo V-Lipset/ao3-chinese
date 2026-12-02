@@ -210,6 +210,504 @@ export function smartSplit(str, regex) {
   return parts;
 }
 
+export function parseRegexRuleLine(cleanLine) {
+  if (!cleanLine) return null;
+  let escaped = false;
+  let inCharClass = false;
+  let parenDepth = 0;
+  let braceDepth = 0;
+  let lastTopColonIdx = -1;
+  let lastTopEqualsIdx = -1;
+
+  for (let i = 0; i < cleanLine.length; i++) {
+    const ch = cleanLine[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === ']') inCharClass = false;
+      continue;
+    }
+    if (ch === '[') {
+      inCharClass = true;
+      continue;
+    }
+    if (ch === '(') {
+      parenDepth++;
+      continue;
+    }
+    if (ch === ')') {
+      if (parenDepth > 0) parenDepth--;
+      continue;
+    }
+    if (ch === '{') {
+      braceDepth++;
+      continue;
+    }
+    if (ch === '}') {
+      if (braceDepth > 0) braceDepth--;
+      continue;
+    }
+    if (parenDepth === 0 && braceDepth === 0) {
+      if (ch === ':' || ch === '：') {
+        lastTopColonIdx = i;
+      } else if (ch === '=' || ch === '＝') {
+        lastTopEqualsIdx = i;
+      }
+    }
+  }
+
+  if (lastTopColonIdx !== -1) {
+    return {
+      pattern: cleanLine.slice(0, lastTopColonIdx).trim(),
+      replacement: cleanLine.slice(lastTopColonIdx + 1).trim(),
+      separator: ':',
+      rawSep: cleanLine[lastTopColonIdx]
+    };
+  }
+  if (lastTopEqualsIdx !== -1) {
+    return {
+      pattern: cleanLine.slice(0, lastTopEqualsIdx).trim(),
+      replacement: cleanLine.slice(lastTopEqualsIdx + 1).trim(),
+      separator: '=',
+      rawSep: cleanLine[lastTopEqualsIdx]
+    };
+  }
+
+  const colonFallback = cleanLine.match(/^(.+)\s*([:：])\s*(.*)$/s);
+  const equalsFallback = cleanLine.match(/^(.+?)\s*([=＝])\s*(.*)$/s);
+  if (colonFallback && !(equalsFallback && /\(\?$/.test(colonFallback[1].trim()))) {
+    return {
+      pattern: colonFallback[1].trim(),
+      replacement: colonFallback[3].trim(),
+      separator: ':',
+      rawSep: colonFallback[2]
+    };
+  }
+  if (equalsFallback) {
+    return {
+      pattern: equalsFallback[1].trim(),
+      replacement: equalsFallback[3].trim(),
+      separator: '=',
+      rawSep: equalsFallback[2]
+    };
+  }
+  return null;
+}
+
+function normalizeRegexFullwidthChars(pattern) {
+  let out = '';
+  let escaped = false;
+  let inCharClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\') {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (inCharClass) {
+      out += ch;
+      if (ch === ']') inCharClass = false;
+      continue;
+    }
+    if (ch === '[') {
+      inCharClass = true;
+      out += ch;
+      continue;
+    }
+    if (ch === '(' && pattern[i + 1] === '?' && pattern[i + 2] === '：') {
+      out += '(?:';
+      i += 2;
+      continue;
+    }
+    if (ch === '（') {
+      out += '(';
+      continue;
+    }
+    if (ch === '）') {
+      out += ')';
+      continue;
+    }
+    if (ch === '｜') {
+      out += '|';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function canCompileRegex(pattern) {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function analyzeRegexRule(pattern, replacement) {
+  const issues = [];
+  let compiled = null;
+
+  const hasFullwidthGroupColon = /\(\?[：]/.test(pattern);
+  const hasOtherFullwidthMeta = /[（）｜]/.test(pattern);
+
+  try {
+    compiled = new RegExp(pattern);
+  } catch (e) {
+    if (hasFullwidthGroupColon || hasOtherFullwidthMeta) {
+      issues.push({ level: 'error', key: 'regex_fullwidth_syntax', title: '正则表达式语法包含全角标点符号，请改用半角' });
+    } else if (/^\s*(?:\(\?[imsux-]+\)|\(\?[imsux]+:)/.test(pattern) || /\(\?[imsx]+\)/.test(pattern)) {
+      issues.push({ level: 'error', key: 'regex_unsupported_flag', title: '正则表达式包含 JS 不支持的内联修饰符' });
+    } else {
+      issues.push({ level: 'error', key: 'regex_syntax', title: '正则表达式语法非法' });
+    }
+  }
+
+  if (hasFullwidthGroupColon && !issues.some(x => x.key === 'regex_fullwidth_syntax')) {
+    issues.push({ level: 'error', key: 'regex_fullwidth_syntax', title: '正则表达式语法包含全角标点符号，请改用半角' });
+  }
+
+  if (compiled) {
+    if (compiled.test('')) {
+      issues.push({ level: 'error', key: 'regex_empty_match', title: '正则表达式能匹配空字符串' });
+    }
+    if (/[\(][^()]*[*+{][^()]*[\)][*+]/.test(pattern)) {
+      issues.push({ level: 'error', key: 'regex_redos', title: '正则表达式包含嵌套量词（ReDoS 假死风险）' });
+    }
+  }
+
+  const metaCounts = inspectRegexGroupsAndCaptures(pattern);
+  if (hasMissingCaptureReference(replacement, metaCounts.captureCount, metaCounts.namedGroups)) {
+    issues.push({ level: 'error', key: 'regex_capture_mismatch', title: '正则表达式译文引用了不存在的捕获组 `$N`' });
+  }
+
+  if (compiled) {
+    let strictUOk = true;
+    try {
+      new RegExp(pattern, 'u');
+    } catch (e) {
+      strictUOk = false;
+    }
+    if (!strictUOk || /\\[pP]\{[^}]+\}/.test(pattern)) {
+      issues.push({
+        level: 'warning',
+        key: 'regex_strict_u_compat',
+        title: '正则表达式依赖宽松正则语义，在 `u` 严格模式下无法通过校验。建议规范转义字符或核对 `\\p{...}` 兼容性。'
+      });
+    }
+  }
+
+  if (hasRegexBoundarySpace(pattern)) {
+    issues.push({
+      level: 'warning',
+      key: 'regex_boundary_space',
+      title: '正则表达式 `\\b` 边界内侧存在多余空格，会导致句首或带标点语境漏匹配。建议去除 `\\b` 紧邻的空格。'
+    });
+  }
+
+  if (hasNonAsciiWordBoundary(pattern)) {
+    issues.push({
+      level: 'warning',
+      key: 'regex_non_ascii_boundary',
+      title: '正则表达式 `\\b` 紧邻重音字母或特殊符号时词界校验会失效。建议移除该侧 `\\b` 或拆分至普通词条区。'
+    });
+  }
+
+  if (metaCounts.hasEmptyBranch) {
+    issues.push({
+      level: 'warning',
+      key: 'regex_empty_branch',
+      title: '正则表达式分支存在空选项。建议检查如 `(|x)` 是否遗漏了变体拼写。'
+    });
+  }
+
+  if (isPlainLiteralRegex(pattern)) {
+    issues.push({
+      level: 'warning',
+      key: 'regex_unnecessary_literal',
+      title: '纯固定词条无需写入正则表达式区，单条正则无法参与批量合并匹配。建议移入「词条」或「通用词条」区以提升性能。'
+    });
+  }
+
+  return issues;
+}
+
+function inspectRegexGroupsAndCaptures(pattern) {
+  let escaped = false;
+  let inCharClass = false;
+  let captureCount = 0;
+  const namedGroups = new Set();
+  let hasEmptyBranch = false;
+  const groupInfoStack = [];
+
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (escaped) {
+      escaped = false;
+      if (groupInfoStack.length > 0) groupInfoStack[groupInfoStack.length - 1].hasContent = true;
+      continue;
+    }
+    if (ch === '\\') {
+      escaped = true;
+      if (groupInfoStack.length > 0) groupInfoStack[groupInfoStack.length - 1].hasContent = true;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === ']') inCharClass = false;
+      continue;
+    }
+    if (ch === '[') {
+      inCharClass = true;
+      if (groupInfoStack.length > 0) groupInfoStack[groupInfoStack.length - 1].hasContent = true;
+      continue;
+    }
+    if (ch === '(') {
+      if (groupInfoStack.length > 0) groupInfoStack[groupInfoStack.length - 1].hasContent = true;
+      let prefixLen = 0;
+      if (pattern[i + 1] === '?') {
+        const next = pattern[i + 2];
+        if (next === '<' && pattern[i + 3] !== '=' && pattern[i + 3] !== '!') {
+          const closeAngle = pattern.indexOf('>', i + 3);
+          if (closeAngle !== -1) {
+            captureCount++;
+            namedGroups.add(pattern.slice(i + 3, closeAngle));
+            prefixLen = closeAngle - i;
+          }
+        } else if (next === ':' || next === '：') {
+          prefixLen = 2;
+        } else if (next === '=' || next === '!') {
+          prefixLen = 2;
+        } else if (next === '<' && (pattern[i + 3] === '=' || pattern[i + 3] === '!')) {
+          prefixLen = 3;
+        }
+      } else {
+        captureCount++;
+      }
+      groupInfoStack.push({ hasAlt: false, hasContent: false });
+      i += prefixLen;
+      continue;
+    }
+    if (ch === '|') {
+      if (groupInfoStack.length > 0) {
+        const top = groupInfoStack[groupInfoStack.length - 1];
+        if (!top.hasContent) hasEmptyBranch = true;
+        top.hasAlt = true;
+        top.hasContent = false;
+      }
+      continue;
+    }
+    if (ch === ')') {
+      if (groupInfoStack.length > 0) {
+        const top = groupInfoStack.pop();
+        if (top.hasAlt && !top.hasContent) hasEmptyBranch = true;
+      }
+      continue;
+    }
+    if (groupInfoStack.length > 0) {
+      groupInfoStack[groupInfoStack.length - 1].hasContent = true;
+    }
+  }
+
+  return { captureCount, namedGroups, hasEmptyBranch };
+}
+
+function hasMissingCaptureReference(replacement, captureCount, namedGroups) {
+  if (!replacement || !replacement.includes('$')) return false;
+  for (let i = 0; i < replacement.length; i++) {
+    if (replacement[i] !== '$') continue;
+    const next = replacement[i + 1];
+    if (next === '$') {
+      i++;
+      continue;
+    }
+    if (next >= '1' && next <= '9') {
+      let numStr = next;
+      if (replacement[i + 2] >= '0' && replacement[i + 2] <= '9') {
+        const twoDigit = Number(numStr + replacement[i + 2]);
+        if (twoDigit <= captureCount) {
+          i += 2;
+          continue;
+        }
+      }
+      if (Number(numStr) > captureCount) return true;
+      i++;
+      continue;
+    }
+    if (next === '<') {
+      const end = replacement.indexOf('>', i + 2);
+      if (end !== -1) {
+        const gName = replacement.slice(i + 2, end);
+        if (!namedGroups.has(gName)) return true;
+        i = end;
+      }
+    }
+  }
+  return false;
+}
+
+function trimRegexBoundarySpaces(pattern) {
+  return pattern.replace(/^((?:\(\?[:=!]|\()?\s*\\b)[ \t]+/, '$1').replace(/[ \t]+(\\b(?:\)|[?*+])?\s*)$/, '$1');
+}
+
+function hasRegexBoundarySpace(pattern) {
+  return /^(?:\(\?[:=!]|\()?\s*\\b[ \t]+/.test(pattern) || /[ \t]+\\b(?:\)|[?*+])?\s*$/.test(pattern);
+}
+
+function segmentEndsNonWordChar(segment) {
+  if (!segment) return false;
+  let last = segment[segment.length - 1];
+  if (last === ')') {
+    const start = findMatchingGroupStart(segment, segment.length - 1);
+    if (start !== -1) {
+      const inner = segment.slice(start + 1, -1).replace(/^\?(?:[:：]|[=!<]=?)/, '');
+      const branches = splitTopLevelAlternatives(inner);
+      return branches.some(b => segmentEndsNonWordChar(b));
+    }
+  }
+  if (last === ']') return /[^\x00-\x7F]/.test(segment);
+  if (last === '?' || last === '*' || last === '+') {
+    return segmentEndsNonWordChar(segment.slice(0, -1));
+  }
+  return !/[A-Za-z0-9_]/.test(last);
+}
+
+function segmentStartsNonWordChar(segment) {
+  if (!segment) return false;
+  let first = segment[0];
+  if (first === '(') {
+    const end = findMatchingGroupEnd(segment, 0);
+    if (end !== -1) {
+      const inner = segment.slice(1, end).replace(/^\?(?:[:：]|[=!<]=?)/, '');
+      const branches = splitTopLevelAlternatives(inner);
+      return branches.some(b => segmentStartsNonWordChar(b));
+    }
+  }
+  if (first === '[') return /[^\x00-\x7F]/.test(segment);
+  return !/[A-Za-z0-9_\\]/.test(first);
+}
+
+function findMatchingGroupStart(str, closeIdx) {
+  let depth = 0;
+  for (let i = closeIdx; i >= 0; i--) {
+    if (i > 0 && str[i - 1] === '\\') {
+      i--;
+      continue;
+    }
+    if (str[i] === ')') depth++;
+    else if (str[i] === '(') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingGroupEnd(str, openIdx) {
+  let depth = 0;
+  let inCharClass = false;
+  let escaped = false;
+  for (let i = openIdx; i < str.length; i++) {
+    const ch = str[i];
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\') { escaped = true; continue; }
+    if (inCharClass) { if (ch === ']') inCharClass = false; continue; }
+    if (ch === '[') { inCharClass = true; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function splitTopLevelAlternatives(str) {
+  const parts = [];
+  let cur = '';
+  let depth = 0;
+  let inCharClass = false;
+  let escaped = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (escaped) { cur += ch; escaped = false; continue; }
+    if (ch === '\\') { cur += ch; escaped = true; continue; }
+    if (inCharClass) { cur += ch; if (ch === ']') inCharClass = false; continue; }
+    if (ch === '[') { inCharClass = true; cur += ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (depth === 0 && ch === '|') {
+      parts.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  parts.push(cur);
+  return parts;
+}
+
+function fixRegexLine(rawLine, mode) {
+  const cleanLine = rawLine.replace(/[,，]$/, '');
+  const parsed = parseRegexRuleLine(cleanLine);
+  if (!parsed || !parsed.pattern) {
+    return cleanLine;
+  }
+
+  let fixedPattern = parsed.pattern;
+  const fixedVal = parsed.replacement.replace(/[,，]$/, '');
+  const sep = parsed.separator === '=' ? '：' : (parsed.rawSep === ':' ? ': ' : '：');
+
+  const normalizedMeta = normalizeRegexFullwidthChars(fixedPattern);
+  if (normalizedMeta !== fixedPattern && (!canCompileRegex(fixedPattern) || /\(\?[：]/.test(fixedPattern)) && canCompileRegex(normalizedMeta)) {
+    fixedPattern = normalizedMeta;
+  }
+
+  if (mode === 'recommended' && hasRegexBoundarySpace(fixedPattern)) {
+    const trimmedBoundary = trimRegexBoundarySpaces(fixedPattern);
+    if (canCompileRegex(trimmedBoundary)) {
+      fixedPattern = trimmedBoundary;
+    }
+  }
+
+  return `${fixedPattern}${sep}${fixedVal}`;
+}
+
+function hasNonAsciiWordBoundary(pattern) {
+  const trimmed = trimRegexBoundarySpaces(pattern).trim();
+  if (trimmed.startsWith('\\b')) {
+    const afterLeading = trimmed.slice(2).trim();
+    if (afterLeading && /[^\x00-\x7F]/.test(afterLeading) && segmentStartsNonWordChar(afterLeading)) {
+      return true;
+    }
+  }
+  if (trimmed.endsWith('\\b')) {
+    const beforeTrailing = trimmed.slice(0, -2).trim();
+    if (beforeTrailing && /[^\x00-\x7F]/.test(beforeTrailing) && segmentEndsNonWordChar(beforeTrailing)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPlainLiteralRegex(pattern) {
+  const stripped = pattern.trim().replace(/^\\b/, '').replace(/\\b$/, '').trim();
+  if (!stripped) return false;
+  return !/[.*+?^${}()|[\]\\]/.test(stripped);
+}
+
 /**
  * 自动生成修复后术语表全文
  * mode: 'minimal' (仅修复阻断性错误) | 'recommended' (体验最佳推荐)
@@ -376,7 +874,7 @@ export function generateFixedGlossary(rawContent, mode = 'minimal') {
     }
 
     if (inSection === 'REGEX_TERMS') {
-      result.push(rawLine.replace(/[,，]$/, ''));
+      result.push(fixRegexLine(rawLine, mode));
       continue;
     }
 
@@ -671,22 +1169,21 @@ export function lintGlossaryFile(filePath, baseBranchContent = null) {
 
       if (section.type === 'REGEX_TERMS') {
         fileReport.stats.regexTerms++;
-        const regexMatch = cleanLine.match(/^(.+?)\s*[:：]\s*(.*)$/s);
-        if (!regexMatch) {
+        const regexParsed = parseRegexRuleLine(cleanLine);
+        if (!regexParsed || !regexParsed.pattern) {
           addIssue(fileReport.errorGroups, fileReport.errors, 'regex_missing_sep', '正则表达式缺少冒号连接符', rawLine.trim());
           continue;
         }
-        const pattern = regexMatch[1].trim();
-        try {
-          const testRegex = new RegExp(pattern);
-          if (testRegex.test('')) {
-            addIssue(fileReport.errorGroups, fileReport.errors, 'regex_empty_match', '正则表达式能匹配空字符串', rawLine.trim());
+        if (regexParsed.separator === '=') {
+          addIssue(fileReport.errorGroups, fileReport.errors, 'regex_equals_sep', '正则表达式区误用了关联符 `=`，请改用冒号 `:`', rawLine.trim());
+        }
+        const issues = analyzeRegexRule(regexParsed.pattern, regexParsed.replacement);
+        for (const issue of issues) {
+          if (issue.level === 'error') {
+            addIssue(fileReport.errorGroups, fileReport.errors, issue.key, issue.title, rawLine.trim());
+          } else {
+            addIssue(fileReport.warningGroups, fileReport.warnings, issue.key, issue.title, rawLine.trim());
           }
-          if (/[\(][^()]*[*+{][^()]*[\)][*+]/.test(pattern)) {
-            addIssue(fileReport.errorGroups, fileReport.errors, 'regex_redos', '正则表达式包含嵌套量词（ReDoS 假死风险）', rawLine.trim());
-          }
-        } catch (e) {
-          addIssue(fileReport.errorGroups, fileReport.errors, 'regex_syntax', '正则表达式语法非法', rawLine.trim());
         }
         continue;
       }
@@ -890,6 +1387,11 @@ export function formatMarkdownReport(reports, autoFixedList = [], isHeadBranchMa
     'person_colon',
     'trailing_abbrev_dot',
     'trailing_comma',
+    'regex_boundary_space',
+    'regex_non_ascii_boundary',
+    'regex_empty_branch',
+    'regex_strict_u_compat',
+    'regex_unnecessary_literal',
     'inline_comment',
     'conflicting_translation',
     'duplicate_term'
@@ -904,6 +1406,7 @@ export function formatMarkdownReport(reports, autoFixedList = [], isHeadBranchMa
     person_colon: '将符合复合专有名词结构的规则升级为 `=` 语法，支持拆分自动匹配；',
     trailing_abbrev_dot: '为单个单词末尾缩写点包裹引号以确保严格词边界匹配；',
     trailing_comma: '清除规则末尾残留的逗号；',
+    regex_boundary_space: '清理正则表达式 `\\b` 边界内侧的多余空格，防止语境漏匹配；',
     inline_comment: '将行尾 `//` 注释自动提取为独立行注释，避免注释混入正文替换；',
     conflicting_translation: '解决同一原文的译文冲突（默认保留最后出现的规则）；',
     duplicate_term: '移除完全相同的冗余规则（默认保留首次出现的规则）；'
@@ -919,10 +1422,14 @@ export function formatMarkdownReport(reports, autoFixedList = [], isHeadBranchMa
     'unquoted_apostrophe',
     'unquoted_dangerous_punc',
     'missing_separator',
+    'regex_equals_sep',
+    'regex_missing_sep',
+    'regex_fullwidth_syntax',
+    'regex_unsupported_flag',
+    'regex_capture_mismatch',
     'regex_syntax',
     'regex_empty_match',
-    'regex_redos',
-    'regex_missing_sep'
+    'regex_redos'
   ];
 
   for (const report of reports) {
@@ -1029,7 +1536,7 @@ export function formatMarkdownReport(reports, autoFixedList = [], isHeadBranchMa
         // 双版本：1. 基础修复版  2. 体验最佳版
         md += isSingle ? `#### 1. 基础修复版\n\n` : `##### 1. 基础修复版\n\n`;
         md += `> [!TIP]\n`;
-        md += `> 该版本仅修复阻断性错误：补齐缺失的连接符或关联符、为危险标点补齐引号等，保留维护者原有的连接符与关联符书写习惯、注释与格式。\n\n`;
+        md += `> 该版本仅修复阻断性错误：补齐缺失的连接符或关联符、为危险标点补齐引号、修正正则区误用的 \`=\` 与全角分组符号等，保留维护者原有的书写习惯、注释与格式。\n\n`;
         md += '```text\n';
         md += fixedMinimal.trim() + '\n';
         md += '```\n\n';
