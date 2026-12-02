@@ -12,6 +12,12 @@ on:
     types: [opened, synchronize, reopened, closed]
     paths:
       - 'glossaries/**'
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: '需要手动触发审查的 PR 编号（例如：75）'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -21,21 +27,45 @@ permissions:
 jobs:
   lint-and-review:
     name: 在线术语表智能审查 (PR)
-    if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
+    if: (github.event_name == 'pull_request_target' && github.event.action != 'closed') || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')
     runs-on: ubuntu-latest
 
     steps:
+      - name: 解析目标 PR 上下文
+        id: pr_ctx
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let pr = context.payload.pull_request;
+            if (!pr) {
+              const prNumber = Number('${{ inputs.pr_number }}'.trim());
+              if (!Number.isInteger(prNumber) || prNumber <= 0) {
+                core.setFailed(`无效的 PR 编号: ${{ inputs.pr_number }}`);
+                return;
+              }
+              const { data } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: prNumber,
+              });
+              pr = data;
+            }
+            core.setOutput('pr_number', String(pr.number));
+            core.setOutput('base_ref', pr.base?.ref || 'main');
+            core.setOutput('head_ref', pr.head?.ref || '');
+            core.setOutput('head_repo', pr.head?.repo?.full_name || context.repo.owner + '/' + context.repo.repo);
+
       - name: 检出基础仓库代码
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref || 'main' }}
+          ref: ${{ steps.pr_ctx.outputs.base_ref }}
           path: base_repo
 
       - name: 检出 PR 分支代码
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ steps.pr_ctx.outputs.head_ref }}
+          repository: ${{ steps.pr_ctx.outputs.head_repo }}
           path: pr_repo
           fetch-depth: 0
           allow-unsafe-pr-checkout: true
@@ -49,8 +79,18 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const prBody = context.payload.pull_request.body || '';
-            const prTitle = context.payload.pull_request.title || '';
+            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
+            let pr = context.payload.pull_request;
+            if (!pr) {
+              const { data } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: prNumber,
+              });
+              pr = data;
+            }
+            const prBody = pr.body || '';
+            const prTitle = pr.title || '';
 
             // 从 PR 内容解析表单字段
             const isAdd = prBody.includes('- [x] 新增在线术语表') || prBody.includes('- [X] 新增在线术语表');
@@ -85,7 +125,7 @@ jobs:
                 const { data: files } = await github.rest.pulls.listFiles({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
-                  pull_number: context.issue.number,
+                  pull_number: prNumber,
                 });
                 const gFile = files.find(f => f.filename.startsWith('glossaries/') && !f.filename.endsWith('.json'));
                 if (gFile) {
@@ -103,7 +143,7 @@ jobs:
                 await github.rest.pulls.update({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
-                  pull_number: context.issue.number,
+                  pull_number: prNumber,
                   title: targetTitle
                 });
               }
@@ -114,10 +154,11 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
+            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
             const { data: files } = await github.rest.pulls.listFiles({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: context.issue.number,
+              pull_number: prNumber,
             });
             const glossaryFiles = files
               .map(f => f.filename)
@@ -155,7 +196,7 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add glossaries/
             git commit -m "chore: 自动为在线术语表文件补充 .txt 后缀"
-            git push origin HEAD:${{ github.event.pull_request.head.ref }} || true
+            git push origin HEAD:${{ steps.pr_ctx.outputs.head_ref }} || true
           fi
 
       - name: 获取最新 Aria 质检引擎
@@ -188,6 +229,7 @@ jobs:
         continue-on-error: true
         env:
           FILES_JSON: ${{ steps.get_changed.outputs.files_json }}
+          HEAD_REF: ${{ steps.pr_ctx.outputs.head_ref }}
         run: |
           cd pr_repo
           CODE=0
@@ -207,7 +249,7 @@ jobs:
               fs.writeFileSync("linter_report.md", "");
               process.exit(0);
             }
-            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", "${{ github.event.pull_request.head.ref }}", "--base-dir", "../base_repo", ...targets];
+            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", process.env.HEAD_REF || "main", "--base-dir", "../base_repo", ...targets];
             const proc = spawnSync("node", args, { encoding: "utf-8" });
             fs.writeFileSync("linter_report.md", proc.stdout || "");
             if (proc.stderr) console.error(proc.stderr);
@@ -229,6 +271,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
             const reportPath = 'pr_repo/linter_report.md';
             if (!fs.existsSync(reportPath)) return;
             const reportBody = fs.readFileSync(reportPath, 'utf-8');
@@ -236,7 +279,7 @@ jobs:
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
+              issue_number: prNumber,
             });
 
             const ariaComment = comments.find(c => c.body.includes('<!-- aria-glossary-review -->'));
@@ -253,7 +296,7 @@ jobs:
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: context.issue.number,
+                issue_number: prNumber,
                 body: reportBody
               });
               console.log('审查评论已创建。');
