@@ -568,5 +568,16 @@
     "maintainer": "Amyli",
     "visibility": true,
     "feedback": "amylish19@foxmail.com"
+  },
+  {
+    "name": "Assassin's Creed",
+    "tags": [
+      "刺客信条",
+      "刺客教条"
+    ],
+    "url": "https://raw.githubusercontent.com/guideherbs/ao3-chinese/refs/heads/main/glossaries/Assassin's%20Creed.txt",
+    "maintainer": "guideherbs",
+    "visibility": true,
+    "feedback": "https://github.com/guideherbs"
   }
 ]
