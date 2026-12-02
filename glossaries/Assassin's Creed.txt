@@ -1,5 +1,5 @@
 版本号：1.0.1
-维护者：
+维护者：guideberbs
 更新时间：2026-12-02
 
 词条
@@ -25,7 +25,7 @@
     "Malik Al-Sayf" ：马利克·阿塞夫
     Malik：马利克
     "Sef Ibn-La'Ahad" ：赛夫·伊本-拉阿哈德
-    Sef：：赛夫
+    Sef：赛夫
     "Umar Ibn-La'Ahad" ：奥马尔·伊本-拉阿哈德
     Umar：奥马尔
     Abbas Sofian = 阿巴斯·索菲安
@@ -34,10 +34,10 @@
     Maria Thorpe = 玛利亚·索普
 
     //圣殿骑士与刺杀对象
-    "Abu'l Nuqoud" = 阿布尔·努库德
+    "Abu'l Nuqoud"：阿布尔·努库德
     "Abu'l"：阿布尔
     Nuqoud：努库德
-    "Al Mualim" = 阿尔莫林
+    "Al Mualim"：阿尔莫林
     "Guglielmo V Aleramici, Marchese del Monferrato"：蒙费拉侯爵古列尔莫五世·阿勒拉美奇
     Garnier de Naplouse = 加尼耶·德·纳布卢斯
     Garnier of Syria：叙利亚的加尼耶
@@ -61,7 +61,7 @@
     Alamut Castle = 阿拉穆特 城堡
     Arsuf：阿尔苏夫
     Cyprus：塞浦路斯
-    Levantine = 黎凡特
+    Levantine：黎凡特
     Masyaf Castle = 马西亚夫 要塞
 
     //刺客信条II
@@ -87,6 +87,8 @@
     Lorenzo：洛伦佐
     Maria Auditore da Firenze = 玛丽亚·奥迪托雷·达·佛罗伦萨
     Mario Auditore = 马里奥·奥迪托雷
+    Niccolò di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
+    Niccolo di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
     Ottaviano Riario = 奥塔维亚诺·里亚里奥
     Paola = 保拉
     Petruccio Auditore da Firenze = 彼得鲁乔·奥迪托雷·达·佛罗伦萨
@@ -107,7 +109,7 @@
     Pazzi：帕齐
     Francesco Salviati Riario = 弗朗切斯科·萨尔维亚蒂
     Girolamo Riario = 吉罗拉莫·里亚里奥
-    "Jacopo de' Pazzi" = 雅各布·德·帕齐
+    "Jacopo de' Pazzi"：雅各布·德·帕齐
     Jacopo：雅各布
     Ludovico Orsi = 卢多维科·奥尔西
     Marco Barbarigo = 马可·巴尔巴里戈
@@ -120,7 +122,7 @@
     Cristina Vespucci = 克里斯蒂娜·韦斯普奇
     "Darby O'Callahan"：达比·欧卡拉汉
     Darby：达比
-    O'Callahan:欧卡拉汉
+    "O'Callahan":欧卡拉汉
     Giovanni Mocenigo = 乔凡尼·莫塞尼戈
     Girolamo Savonarola = 吉罗拉莫·萨沃纳罗拉
     Manfredo Soderini = 曼弗雷多·索代里尼
@@ -208,11 +210,13 @@
     Ahmet：艾哈迈德
     Leandros：莱安德罗斯
     Manuel Palaiologos = 曼努埃尔·帕里奥洛格斯
-    Shahkulu = 沙阿库卢
+    Shahkulu：沙阿库卢
 
     //历史人物及其他
     Maffeo Polo = 马费奥·波罗
     Marco Polo = 马可·波罗
+    Niccolò Polo:尼科洛·波罗
+    Niccolo Polo:尼科洛·波罗
 
     //地点
     Chios：希俄斯岛
@@ -223,7 +227,7 @@
     //刺客信条III
     //刺客和他们的同伴们
     "Io:nhiòte"：尤妮伊欧蒂
-    "Kanen'tó:kon" = 嘎纳多贡
+    "Kanen'tó:kon"：嘎纳多贡
     "Kaniehtí:io"：卡涅齐欧
     "Oiá:ner"：族母
     "Ratonhnhaké:ton"：拉顿哈给顿
@@ -391,7 +395,7 @@
     "Jean-Baptiste Bernadotte"：让-巴蒂斯特·贝尔纳多特
     "Jean-Baptiste"：让-巴蒂斯特
     Bernadotte：贝尔纳多特
-    Louis Antoine Léon de Saint-Just = 路易·安托万·德·圣 茹斯特
+    Louis Antoine Léon de Saint-Just = 路易·安托万·莱昂·德·圣 茹斯特
     Marie Jean Antoine Nicolas de Caritat = 马利·让·安托万·尼古拉·德·卡里塔
     marquis de Condorcet：孔多塞侯爵
     Marquis de Sade：萨德侯爵
@@ -556,8 +560,7 @@
     \bAlta(?:ïr|ir) Ibn-La'Ahad\b：阿泰尔·伊本-拉阿哈德
     \bAlta(?:ïr|ir)\b：阿泰尔
     \bFor(?:li|lì)：弗利
-    \bNicco(?:lo|lò) di Bernardo dei Machiavelli\b = 尼可罗·迪·贝尔纳多·代·马基亚维利
-    \bNiccol(?:o|ò) Polo\b = 尼科洛·波罗
+    \bNicco(?:lo|lò) di Bernardo dei Machiavelli\b:尼可罗·迪·贝尔纳多·代·马基亚维利
     \bRa(?:fik|fiq)\b：拉菲克
     \bRobert IV de Sabl(?:é|de) Sabloil\b：萨布莱的罗贝尔四世
     \bSala(?:i|ì)：萨莱
