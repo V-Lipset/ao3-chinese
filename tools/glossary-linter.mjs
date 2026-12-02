@@ -430,7 +430,7 @@ function analyzeRegexRule(pattern, replacement) {
     issues.push({
       level: 'warning',
       key: 'regex_empty_branch',
-      title: '正则表达式分支存在空选项。建议检查如 `(|x)` 是否遗漏了变体拼写。'
+      title: '正则表达式分支存在空选项。建议检查是否遗漏了变体拼写。'
     });
   }
 
@@ -660,10 +660,11 @@ function splitTopLevelAlternatives(str) {
 }
 
 function fixRegexLine(rawLine, mode) {
-  const cleanLine = rawLine.replace(/[,，]$/, '');
+  const leadingIndent = (rawLine.match(/^([ \t]*)/) || ['', ''])[1];
+  const cleanLine = rawLine.trim().replace(/[,，]$/, '');
   const parsed = parseRegexRuleLine(cleanLine);
   if (!parsed || !parsed.pattern) {
-    return cleanLine;
+    return `${leadingIndent}${cleanLine}`;
   }
 
   let fixedPattern = parsed.pattern;
@@ -682,7 +683,23 @@ function fixRegexLine(rawLine, mode) {
     }
   }
 
-  return `${fixedPattern}${sep}${fixedVal}`;
+  return `${leadingIndent}${fixedPattern}${sep}${fixedVal}`;
+}
+
+function parseTermFallbackWithInternalQuotes(workingLine) {
+  if (!/[\'‘’"“”]/.test(workingLine)) return null;
+  const cIdx = workingLine.indexOf('：') !== -1 ? workingLine.indexOf('：') : workingLine.indexOf(':');
+  const eIdx = workingLine.indexOf('=') !== -1 ? workingLine.indexOf('=') : workingLine.indexOf('＝');
+  let sepIdx = -1;
+  if (cIdx !== -1 && eIdx !== -1) sepIdx = Math.min(cIdx, eIdx);
+  else sepIdx = cIdx !== -1 ? cIdx : eIdx;
+  if (sepIdx === -1) return null;
+  const rawK = workingLine.substring(0, sepIdx).trim();
+  const sep = workingLine[sepIdx];
+  const rawV = workingLine.substring(sepIdx + 1).trim();
+  const fixedLine = isQuotedString(rawK) ? `${rawK}${sep}${rawV}` : `"${rawK}"${sep}${rawV}`;
+  const parsed = parseGlossaryKeyValuePair(fixedLine);
+  return parsed ? { fixedLine, parsed } : null;
 }
 
 function hasNonAsciiWordBoundary(pattern) {
@@ -751,14 +768,10 @@ export function generateFixedGlossary(rawContent, mode = 'minimal') {
       }
       let parsed = parseGlossaryKeyValuePair(wLine);
       if (!parsed) {
-        if (wLine.includes("'") || wLine.includes('‘')) {
-          const cIdx = wLine.indexOf('：') !== -1 ? wLine.indexOf('：') : wLine.indexOf(':');
-          const eIdx = wLine.indexOf('=') !== -1 ? wLine.indexOf('=') : wLine.indexOf('＝');
-          const sepIdx = cIdx !== -1 ? cIdx : eIdx;
-          if (sepIdx !== -1) {
-            wLine = `"${wLine.substring(0, sepIdx).trim()}"${wLine[sepIdx]}${wLine.substring(sepIdx + 1).trim()}`;
-            parsed = parseGlossaryKeyValuePair(wLine);
-          }
+        const quotedFallback = parseTermFallbackWithInternalQuotes(wLine);
+        if (quotedFallback) {
+          wLine = quotedFallback.fixedLine;
+          parsed = quotedFallback.parsed;
         }
         if (!parsed) {
           const matchB = wLine.match(/^([A-Za-z0-9\s.'"-]+?)\s+([\u4e00-\u9fa5\u3040-\u30ff\u0400-\u04ff].*)$/);
@@ -868,8 +881,10 @@ export function generateFixedGlossary(rawContent, mode = 'minimal') {
       continue;
     }
 
+    const leadingIndent = (rawLine.match(/^([ \t]*)/) || ['', ''])[1];
+
     if (inSection === 'FORBIDDEN_TERMS') {
-      result.push(rawLine.replace(/[,，]$/, '').trim());
+      result.push(`${leadingIndent}${trimmed.replace(/[,，]$/, '')}`);
       continue;
     }
 
@@ -898,17 +913,10 @@ export function generateFixedGlossary(rawContent, mode = 'minimal') {
     // 若解析失败，尝试自动修复
     if (!parsed) {
       // 1. 撇号未加双引号
-      if (workingLine.includes("'") || workingLine.includes('‘')) {
-        const cIdx = workingLine.indexOf('：') !== -1 ? workingLine.indexOf('：') : workingLine.indexOf(':');
-        const eIdx = workingLine.indexOf('=') !== -1 ? workingLine.indexOf('=') : workingLine.indexOf('＝');
-        const sepIdx = cIdx !== -1 ? cIdx : eIdx;
-        if (sepIdx !== -1) {
-          const rawK = workingLine.substring(0, sepIdx).trim();
-          const sep = workingLine[sepIdx];
-          const rawV = workingLine.substring(sepIdx + 1).trim();
-          workingLine = `"${rawK}"${sep}${rawV}`;
-          parsed = parseGlossaryKeyValuePair(workingLine);
-        }
+      const quotedFallback = parseTermFallbackWithInternalQuotes(workingLine);
+      if (quotedFallback) {
+        workingLine = quotedFallback.fixedLine;
+        parsed = quotedFallback.parsed;
       }
 
       // 2. 缺失冒号或等号（误用逗号或仅有空格）
@@ -1006,15 +1014,15 @@ export function generateFixedGlossary(rawContent, mode = 'minimal') {
 
         // 行尾注释提取到前一行
         if (inlineComment) {
-          result.push(inlineComment);
+          result.push(`${leadingIndent}${inlineComment}`);
           inlineComment = '';
         }
       }
 
       if (inlineComment) {
-        result.push(`${finalKey}${finalSep}${finalVal}          ${inlineComment}`);
+        result.push(`${leadingIndent}${finalKey}${finalSep}${finalVal}          ${inlineComment}`);
       } else {
-        result.push(`${finalKey}${finalSep}${finalVal}`);
+        result.push(`${leadingIndent}${finalKey}${finalSep}${finalVal}`);
       }
     }
   }
