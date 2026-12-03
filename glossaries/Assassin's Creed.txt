@@ -1,0 +1,571 @@
+版本号：1.0.3
+维护者：guideberbs
+更新时间：2026-12-03
+
+词条
+
+    //神话
+    Consus：康苏斯
+    Eva：夏娃
+    Isu：伊述
+    Juno：朱诺
+    Minerva：密涅瓦
+    Nexus：同步核心
+
+    //刺客信条
+    //刺客和他们的同伴们
+    Altaïr：阿泰尔
+    Altair：阿泰尔
+    "Darim Ibn-La'Ahad" ： 达里姆·伊本-拉阿哈德
+    Darim：达里姆
+    "Faheem Al-Sayf" ： 法希姆·阿塞夫
+    "Al-Sayf"：阿塞夫
+    Faheem：法希姆
+    "Ibn-La'Ahad"：伊本-拉阿哈德
+    "Ibn- La'Ahad"：伊本-拉阿哈德
+    "Kadar Al-Sayf" ：卡达尔·阿塞夫
+    Kadar：卡达尔
+    "Malik Al-Sayf" ：马利克·阿塞夫
+    Malik：马利克
+    "Sef Ibn-La'Ahad" ：赛夫·伊本-拉阿哈德
+    Sef：赛夫
+    "Umar Ibn-La'Ahad" ：奥马尔·伊本-拉阿哈德
+    Umar：奥马尔
+    Abbas Sofian = 阿巴斯·索菲安
+    Ahmad Sofian = 艾哈迈德·索菲安
+    Jabal：贾巴尔
+    Maria Thorpe = 玛利亚·索普
+
+    //圣殿骑士与刺杀对象
+    "Abu'l Nuqoud"：阿布尔·努库德
+    "Abu'l"：阿布尔
+    Nuqoud：努库德
+    "Al Mualim"：阿尔莫林
+    "Guglielmo V Aleramici, Marchese del Monferrato"：蒙费拉侯爵古列尔莫五世·阿勒拉美奇
+    Garnier de Naplouse = 加尼耶·德·纳布卢斯
+    Garnier of Syria：叙利亚的加尼耶
+    Jubair al Hakim = 朱巴 尔·哈基姆
+    Majd Addin=马吉德·阿丁
+    Rashid al-Din Sinan = 拉希德丁·锡南
+    Sibrand：西布兰特
+    Tala：塔拉勒
+    Tamir：塔米尔
+    William V of Montferrat:蒙费拉的威廉五世
+    Robert de Sablé = 罗贝尔·德·萨布莱
+
+    //历史人物及其他
+    Armand Bouchart = 阿尔芒·布沙尔
+    Grand Master of the Holy and Valiant Order of Knights Templars：神圣英勇圣殿骑士团最高大师
+    Richard I：理查一世
+    Richard the Lionheart：“狮心王”理查
+    
+    //地点
+    "Madrasah Al-Kallāsah"：卡拉谢学院
+    Alamut Castle = 阿拉穆特 城堡
+    Arsuf：阿尔苏夫
+    Cyprus：塞浦路斯
+    Levantine：黎凡特
+    Masyaf Castle = 马西亚夫 要塞
+
+    //刺客信条II
+    //刺客和他们的同伴们
+    Angelo Ambrogini = 安杰洛·安布罗吉尼
+    Antonio de Magianis = 安东尼奥·德·马吉亚尼斯
+    "Bartolomeo d'Alviano"：巴托罗密欧·德·阿尔维阿诺
+    Bartolomeo：巴托罗密欧
+    "d'Alviano"：德·阿尔维阿诺
+    Bianca Riario = 毕昂卡·里拉里奥
+    Caterina Sforza = 卡特琳娜·斯福尔扎
+    Claudia Auditore da Firenze = 克劳迪娅·奥迪托雷·达·佛罗伦萨
+    Ezio Auditore da Firenze = 艾吉奥·奥迪托雷·达·佛罗伦萨
+    Gilberto：吉尔伯托
+    Giovanni Auditore da Firenze = 乔瓦尼·奥迪托雷·达·佛罗伦萨
+    "Giuliano di Piero de' Medici"：朱利亚诺·迪·皮埃罗·德·美第奇
+    Giuliano：朱利亚诺
+    "de' Medici"：德·美第奇
+    House of Medici：美第奇家族
+    La Volpe = 拉·沃尔佩
+    Leonardo di ser Piero da Vinci = 莱昂纳多·迪·瑟 皮耶罗·达·芬奇
+    "Lorenzo de' Medici"：洛伦佐·德·美第奇
+    Lorenzo：洛伦佐
+    Maria Auditore da Firenze = 玛丽亚·奥迪托雷·达·佛罗伦萨
+    Mario Auditore = 马里奥·奥迪托雷
+    Niccolò di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
+    Niccolo di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
+    Ottaviano Riario = 奥塔维亚诺·里亚里奥
+    Paola：保拉
+    Petruccio Auditore da Firenze = 彼得鲁乔·奥迪托雷·达·佛罗伦萨
+    Poliziano：波利齐亚诺
+    Teodora Contanto = 西奥多拉·孔坦托
+
+    //圣殿骑士与刺杀对象
+    Agostino Barbarigo = 阿戈斯蒂诺·巴尔巴里戈
+    Antonio Maffe = 安东尼奥·马费伊
+    Bernardo di Bandino Baroncelli = 贝尔纳多·迪·班迪诺·巴龙切利
+    Carlo Grimaldi = 卡洛·格里马尔迪
+    Checco Orsi = 凯科·奥尔西
+    Dante Moro = 但丁·莫罗
+    Duccio de Luca = 杜丘·德·卢卡
+    Emilio Barbarigo = 埃米利奥·巴尔巴里戈
+    "Francesco de' Pazzi"：弗朗切斯科·德·帕齐
+    "de' Pazzi"：德·帕齐
+    Pazzi：帕齐
+    Francesco Salviati Riario = 弗朗切斯科·萨尔维亚蒂
+    Girolamo Riario = 吉罗拉莫·里亚里奥
+    "Jacopo de' Pazzi"：雅各布·德·帕齐
+    Jacopo：雅各布
+    Ludovico Orsi = 卢多维科·奥尔西
+    Marco Barbarigo = 马可·巴尔巴里戈
+    Rodrigo Borgia = 罗德里戈·博吉亚
+    Silvio Barbarigo = 西尔维奥·巴尔巴里戈
+    Stefano da Bagnone = 斯特凡诺·达·巴尼奥内
+    Uberto Alberti = 乌贝托·阿尔贝蒂
+
+    //历史人物及其他
+    Cristina Vespucci = 克里斯蒂娜·韦斯普奇
+    "Darby O'Callahan"：达比·欧卡拉汉
+    Darby：达比
+    "O'Callahan":欧卡拉汉
+    Giovanni Mocenigo = 乔凡尼·莫塞尼戈
+    Girolamo Savonarola = 吉罗拉莫·萨沃纳罗拉
+    Manfredo Soderini = 曼弗雷多·索代里尼
+    Marcello Savonarola = 马尔切洛·萨沃纳罗拉
+
+    //地点
+    Firenze：佛罗伦萨
+    La Rosa Colta：寻芳玫瑰园
+    La Rosa della Virtù：玫瑰之贞
+    Monteriggioni：蒙特里久尼
+    Romagna：罗马涅
+    "Saint Mark's Basilica"：圣马可教堂
+    San Gimignano：圣吉米尼亚诺
+    The Plucked Rose：寻芳玫瑰园
+    The Rose of Virtue：玫瑰之贞
+    Toscana：托斯卡纳
+    Vatican Vault：梵蒂冈密室
+    Venezia：威尼斯
+    Venice：威尼斯
+    Villa Auditore：奥迪托雷别墅
+
+    //刺客信条：兄弟会
+    //刺客和他们的同伴们
+    Egidio Troche = 埃吉迪奥·特洛基
+    Fabio Orsini = 法比奥·奥尔西尼
+    Francesco Troche = 弗朗切斯科·特洛基
+    Margherita dei Campi = 玛格丽塔·德·坎皮
+    Nicolaus Copernicus = 尼古拉·哥白尼
+    Pantasilea Baglioni = 潘塔西莉亚·巴廖尼
+
+    //圣殿骑士与刺杀对象
+    Baltasar de Silva = 巴尔塔萨·德·席尔瓦
+    Caha：卡哈
+    Cahin：卡辛
+    Cesare Borgia = 切萨雷·博吉亚
+    Charles de la Motte = 夏尔·德·拉·莫特
+    Donato Mancini = 多纳托·曼奇尼
+    Fiora Cavazza = 菲奥拉·卡瓦扎
+    Gaspar de la Croix = 加斯帕尔·德·拉·克鲁瓦
+    Il Carnefice：刽子手
+    Il Lupo：路波
+    Juan Borgia = 胡安·博吉亚
+    Lanz：兰茨
+    Lia de Russo = 莉娅·德·鲁索
+    Lucrezia Borgia = 卢克雷齐娅·博吉亚
+    Luigi Torcelli = 路易吉·托尔切利
+    Malfatto：马尔法托
+    Michele di Coreglia = 米凯莱托·迪·科雷拉
+    Micheletto Corella = 米凯莱托·科雷拉
+    Miguel de Corella = 米格尔·德·科雷拉
+    Octavian de Valois = 奥克塔维安·德·瓦卢瓦
+    Paganino：帕加尼诺
+    Pietro Rossi = 皮埃特罗·罗西
+    Silvestro Sabbatini = 西尔维斯特罗·萨巴蒂尼
+    Verulo Gallo = 韦鲁洛·加洛
+
+    //历史人物及其他
+
+    //地点
+    Blooming Rose：盛开蔷薇
+    Capitoline Hill：卡比托利欧山
+    Caserma di Alviano：阿尔维阿诺军营
+    "Castel Sant'Angelo"：圣天使堡
+    Cento Occhi：百眼帮
+    Hundred Eyes：百眼帮
+    La Volpe Addormentata：睡狐酒馆
+    Pantheon：万神殿
+    Passetto di Borgo：梵蒂冈通道
+    Rosa in Fiore：盛开蔷薇
+    The Sleeping Fox：睡狐酒馆
+
+    //刺客信条：启示录
+    //刺客和他们的同伴们
+    Al-Scarab = 阿尔·萨拉博
+    Azize：阿齐塞
+    Dogan：多安
+    Haci Ahmed Muhiddin Piri = 哈吉·艾哈迈德·毛希丁·皮里
+    Piri Reis = 雷耶斯·皮里
+    Sofia Sartor = 索菲亚·萨尔托
+    Suleiman I：苏莱曼一世
+    Tarik Barleti = 塔里克·巴列蒂
+    Yusuf Tazim = 尤瑟夫·塔齐姆
+
+    //圣殿骑士与刺杀对象
+    Ahmet：艾哈迈德
+    Leandros：莱安德罗斯
+    Manuel Palaiologos = 曼努埃尔·帕里奥洛格斯
+    Shahkulu：沙阿库卢
+
+    //历史人物及其他
+    Maffeo Polo = 马费奥·波罗
+    Marco Polo = 马可·波罗
+    Niccolò Polo:尼科洛·波罗
+    Niccolo Polo:尼科洛·波罗
+
+    //地点
+    Chios：希俄斯岛
+    Crete：克里特岛
+    Derinkuyu：德林库尤
+    Krete：克里特岛
+
+    //刺客信条III
+    //刺客和他们的同伴们
+    "Io:nhiòte"：尤妮伊欧蒂
+    "Kanen'tó:kon"：嘎纳多贡
+    "Kaniehtí:io"：卡涅齐欧
+    "Oiá:ner"：族母
+    "Ratonhnhaké:ton"：拉顿哈给顿
+    "Teiowí:sonte"：泰欧松德
+    Achilles Davenport = 阿基里斯·达文波特
+    Amanda Bailey = 阿曼达·贝莉
+    Aveline de Grandpré = 艾芙琳·德·格朗普雷
+    Benjamin Tallmadge = 本杰明·塔尔梅齐
+    Clipper Wilkinson = 克利珀·威尔金森
+    Connor：康纳
+    Daniel Boone = 丹尼尔·布恩
+    Deborah Dobby Carter = 黛博拉·多比·卡特
+    Duncan Little = 邓肯·利特尔
+    Israel Putnam = 伊斯雷尔·帕特南
+    Jacob Zenger = 雅克·曾格
+    Jamie Colley = 杰米·科利
+    Kahionhaténion：卡尤哈德隆
+    La Fayette：拉法耶特
+    Marie-Joseph Paul Yves Roch Gilbert du Motier：马里-约瑟夫·保罗·伊夫·罗克·吉尔贝·迪莫捷
+    Mason Locke Weems = 梅森·洛克·威姆斯
+    Patience Gibbs = 佩瑟丝·吉伯斯
+    Paul Revere = 保罗·里维尔
+    Robert Faulkner = 罗伯特·福克纳
+    Samuel Adams = 塞缪尔·亚当斯
+    Stéphane Chapheau = 斯特凡纳·沙福
+    Zio：齐欧
+
+    //圣殿骑士与刺杀对象
+    Benedict Arnold = 本尼迪克特·阿诺德
+    Benjamin Church = 本杰明·丘奇
+    Charles Lee = 查尔斯·李
+    Edmund Judge = 埃德蒙·贾奇
+    George Davidson = 乔治·戴维森
+    Haytham E. Kenway = 海瑟姆·E·肯威
+    John André = 约翰·安德烈
+    John Pitcairn = 约翰·皮特凯恩
+    Nicholas Biddle = 尼古拉斯·比德尔
+    Thomas Hickey = 托马斯·希基
+    William Johnson = 威廉·约翰逊
+
+    //历史人物及其他
+    Abel Owens = 埃布尔·欧文斯
+    Benjamin Franklin = 本杰明·富兰克林
+    George Washington = 乔治·华盛顿
+    "Hendrick van der Heul"： 亨德里克·范·德·赫尔
+    Hendrick：亨德里克
+
+    //地点
+    Davenport Homestead：达文波特家园
+    Frontier：开拓地
+    Kanatahséton：卡那泰圣顿
+
+    //刺客信条IV：黑旗
+    //刺客和他们的同伴们
+    Adéwalé：阿德瓦勒
+    Ah Tabai = 阿·塔拜
+    Antó：安托
+    Benjamin Hornigold = 本杰明·霍尼戈尔德
+    Blackbeard：黑胡子
+    "Caroline Scott-Kenway"：卡罗琳·斯科特-肯威
+    Caroline：卡罗琳
+    "Scott-Kenway":斯科特-肯威
+    Edward James Kenway = 爱德华·詹姆斯·肯威
+    Edward Thatch = 爱德华·萨奇
+    Jennifer Scott = 珍妮弗·斯科特
+    John Rackham = 杰克·拉克姆
+    Mary Read = 玛丽·里德
+    Miko：米科
+    Tessa Kenway = 特莎·肯威
+    William Kidd = 威廉·基德
+
+    //圣殿骑士与刺杀对象
+    Abel Bramah = 埃布尔·布拉默
+    Bartholomew Roberts = 巴塞洛缪·罗伯茨
+    Duncan Walpole = 邓肯·沃波尔
+    John Cockram = 约翰·科克拉姆
+    Josiah Burgess = 乔赛亚·伯吉斯
+    Julien du Casse = 朱利安·迪 卡斯
+    Kenneth Abraham = 肯尼斯·亚伯拉罕
+    "Laureano de Torres y Ayala"：劳雷亚诺·德·托雷斯-阿亚拉
+    "Torres y Ayala"：托雷斯-阿亚拉
+    Laureano：劳雷亚诺
+    Laurens Prins = 劳伦斯·普林斯
+    Lawrence Prince = 劳伦斯·普林斯
+    Matthew Hague = 马修·黑格
+    Peter Chamberlaine = 彼得·张伯伦
+    Reginald Birch = 雷金纳德·伯奇
+    Robert Walpole = 罗伯特·沃波尔
+    Woodes Rogers = 伍兹·罗杰斯
+
+    //专有名词
+    Jackdaw：寒鸦号
+
+    //刺客信条：叛变
+    //圣殿骑士和他们的同伴们
+    Barry Finnegan = 巴里·芬尼根
+    Christopher Gist = 克里斯托弗·吉斯特
+    George Monro = 乔治·门罗
+    Jack Weeks = 杰克·威克斯
+    James Cook = 詹姆斯·库克
+    James Wardrop = 詹姆斯·沃德罗普
+    Lawrence Washington = 劳伦斯·华盛顿
+    Samuel Smith = 塞缪尔·史密斯
+    Shay Patrick Cormac = 谢伊·帕特里克·寇马克
+
+    //刺客与刺杀对象
+    Chevalier de la Vérendrye：授勋爵士
+    François Mackandal = 弗朗索瓦·麦坎达
+    Hope Jensen = 霍普·詹森
+    Kesegowaase：肯瑟苟沃斯
+    "Liam O'Brien"：连恩·奥布莱恩
+    "O'Brien"：奥布莱恩
+    Liam：连恩
+    "Louis-Joseph Gaultier"：路易-约瑟夫·高缇耶
+    "Louis-Joseph"：路易-约瑟夫
+    Gaultier：高缇耶
+
+    //专有名词
+    Experto Crede：信行家号
+    Morrigan：莫琳根号
+    Stalkers：潜行者
+
+    //刺客信条：大革命
+    //刺客和他们的同伴们(还有一部分圣殿骑士)
+    Arno Victor Dorian = 亚诺·维克托·多里安
+    Charles Dorian = 夏尔·多里安
+    comte de Mirabeau：米拉波伯爵
+    Didier Paton = 迪迪埃·帕东
+    Élise De La Serre = 埃莉斯·德·拉 塞尔
+    François de la Serre = 弗朗索瓦·德·拉 塞尔
+    Hervé Quemar = 赫尔维·奎马
+    Honoré Gabriel Riqueti = 奥诺雷·加百列·里克蒂
+    Julie de la Serre = 朱莉·德·拉 塞尔
+    Marie Tussaud：杜莎夫人
+    Mirabeau：米拉波
+    Napoléon Bonaparte = 拿破仑·波拿巴
+    Pierre Bellec = 皮埃尔·贝莱克
+    Théroigne de Méricourt = 戴洛瓦涅·德·梅丽古尔
+
+    //圣殿骑士与刺杀对象
+    Aloys la Touche = 阿洛伊斯·拉 图什
+    "Baron de l'Espérance"：希望男爵
+    Charles Gabriel Sébastien Sivert = 夏尔·加百列·塞巴斯蒂安·西韦特
+    Chrétien Lafrenière = 克雷蒂安·拉弗雷尼埃
+    Duchesneau：迪谢诺
+    Flavigny：弗拉维尼
+    "François-Thomas Germain"：弗朗索瓦-托马·日耳曼
+    "François-Thomas"：弗朗索瓦-托马
+    Germain：日耳曼
+    Frédéric Rouille = 弗雷德里克·鲁耶
+    Frederick Weatherall = 弗雷德里克·韦瑟罗尔
+    Jacques de Molay = 雅克·德·莫莱
+    Jean Burnel = 让·比内尔
+    Le Roi des Thunes：乞丐之王
+    "Louis-Michel le Peletier"：路易-米歇尔·勒佩莱蒂耶
+    "Louis-Michel"：路易-米歇尔
+    le Peletier：勒佩莱蒂耶
+    Marie Lévesque = 玛丽·勒维克
+    Marquis de Pimôdan：皮莫当侯爵
+    Maximilien François Marie Isidore de Robespierre = 马克西米连·弗朗索瓦·马里·伊西多·德·罗伯斯庇尔
+    The King of Beggars：乞丐之王
+
+    //历史人物及其他
+    Bernardine Eugénie Désirée Clary = 贝尔纳丹·欧仁妮·德西蕾·克拉里
+    Donatien Alphonse François de Sade = 唐纳蒂安·阿尔丰斯·弗朗索瓦·德·萨德
+    "Jean-Baptiste Bernadotte"：让-巴蒂斯特·贝尔纳多特
+    "Jean-Baptiste"：让-巴蒂斯特
+    Bernadotte：贝尔纳多特
+    //Louis Antoine Léon de Saint-Just = 路易·安托万·莱昂·德·圣 茹斯特 //和just混淆了，慎用
+    Marie Jean Antoine Nicolas de Caritat = 马利·让·安托万·尼古拉·德·卡里塔
+    marquis de Condorcet：孔多塞侯爵
+    Marquis de Sade：萨德侯爵
+    Nicolas de Condorce = 尼古拉·德·孔多塞
+    "Thomas-Alexandre Dumas"：托马-亚历山大·仲马
+    "Thomas-Alexandre"：托马-亚历山大
+    Dumas：仲马
+
+    //专有名词
+    Eagle of Suger：苏杰之鹰
+    Head of Saint Denis：圣德尼之头
+    Thermidorian Reaction：热月政变
+
+    //刺客信条：枭雄
+    //刺客和他们的同伴们
+    Agnes MacBean = 阿格尼丝·麦克比恩
+    Cecily Frye = 塞西莉·弗莱
+    "Clara O'Dea"：克莱拉·奥戴
+    "O'Dea"：奥戴
+    Clara：克莱拉
+    Ethan Frye = 伊森·弗莱
+    Evie Frye = 伊薇·弗莱
+    Frederick Abberline = 弗雷德里克·艾伯兰
+    George Westhouse = 乔治·韦斯豪斯
+    Greenie：老葛
+    Henry Green = 亨利·格林
+    Jacob Frye = 雅各布·弗莱
+    Jayadeep Mir = 贾亚德普·米尔
+    Lydia Frye = 莉迪娅·弗莱
+    Ned Wynert = 奈德·维耐特
+
+    //圣殿骑士与刺杀对象
+    Ada Cobleigh = 埃达·科布利
+    Benjamin Raffles = 本杰明·拉弗尔斯
+    Chester Swinebourne = 切斯特·斯温伯恩
+    Clyde Cobleigh = 克莱德·科布利
+    Crawford Starrick = 克劳福德·斯塔瑞克
+    David Brewster = 大卫·布鲁斯特
+    Francis Fletcher = 弗朗西斯·弗莱彻
+    Harold Drake = 哈罗德·德雷克
+    Hattie Cadwallader = 哈蒂·卡德瓦拉德
+    John Elliotson = 约翰·埃利奥特森
+    Josephine Fletcher = 约瑟芬·弗莱彻
+    Malcolm Millner = 马尔科姆·米尔纳
+    Martin Church = 马丁·丘奇
+    Maxwell Roth = 马克斯韦尔·罗斯
+    Myrtle Platt = 默特尔·普拉特
+    Octavia Plumb = 奥克塔维娅·普拉姆
+    Pearl Attaway = 珀尔·阿塔韦
+    Philip Twopenny = 菲利普·两便士
+    Phillip Beckinridge = 菲利普·贝肯里奇
+    Rexford Kaylock = 雷克斯福德·凯洛克
+    Rupert Ferris = 鲁伯特·费里斯
+    //恐怖之秋dlc
+    Jack the Lad：杰克小子
+    Jack the Ripper：开膛手杰克
+    John Billingsworth = 约翰·比林斯沃什
+    Olwyn Owers = 奥洛林·欧文斯
+    Thomas Owers = 托马斯·欧文斯
+
+    //历史人物及其他
+    Alexander Graham Bell = 亚历山大·格雷汉姆·贝尔
+    Arthur Ignatius Conan Doyle = 阿瑟·伊格纳修斯·柯南·道尔
+    Arthur Weaversbrook = 亚瑟·韦弗斯布洛克
+    Charles John Huffam Dickens = 查尔斯·约翰·赫法姆·狄更斯
+    Charles Robert Darwin = 查尔斯·罗伯特·达尔文
+    Enzio Capelli = 恩齐奥·卡佩利
+    Florence Nightingale = 弗洛伦斯·南丁格尔
+    Henry Raymond = 亨利·雷蒙
+    Horace Greeley = 霍勒斯·格里利
+    Leonard Hazlewood = 伦纳德·黑兹尔伍德
+    Richard Owen = 理查德·欧文
+    Samuel Langhorne Clemens = 山缪尔·兰亨·克莱门斯
+    Thaddeus Smith = 撒迪厄斯·史密斯
+    Tommy Greyling = 汤米·格雷林
+
+    //地点和专有名词
+    Blighters：暴徒帮
+    Croydon：克罗伊登
+    Ghost Club：幽魂社
+    Lambeth Asylum：兰贝斯精神病院
+    Lambeth：兰贝斯
+    Rooks：黑鸦帮
+    Southwark：萨瑟克
+    "Starrick's Soothing Syrup"：斯塔瑞克舒缓糖浆
+    Whitechapel：白教堂
+
+    //编年史
+    Shao Jun = 邵 芸
+
+    //现代人物
+    Clay Kaczmarek = 克莱·卡茨马雷克
+    Desmond Miles = 戴斯蒙·迈尔斯
+    Elijah：伊利亚
+    Lucy Stillman = 露西·斯蒂尔曼
+    Rebecca Crane = 瑞贝卡·克瑞恩
+    Becs：贝卡
+    Shaun Hastings = 肖恩·黑斯廷斯
+    William Miles = 威廉·迈尔斯
+
+    Alan Rikkin = 艾伦·里金
+    Álvaro Gramática = 阿尔瓦罗·格拉玛提卡
+    Isabelle Ardant = 伊莎贝尔·阿尔当
+    Juhani Otso Berg = 尤哈尼·奥措·贝格
+    Violet da Costa = 维奥莱特·达·科斯塔
+    Warren Vidic = 沃伦·韦迪克
+    Daniel Cross = 丹尼尔·克洛斯
+
+通用词条
+
+    "Souk al-Silaah"：武器市场
+    Abstergo：阿布斯泰戈
+    Apple of Eden：伊甸苹果
+    Assassin Council：刺客议会
+    Assassin Gauntlet：刺客臂铠
+    Bleeding effect：出血效应
+    Blood vials：血瓶
+    blowpipe：吹管
+    Brotherhood：兄弟会
+    Codex Pater Intellectus：洞察之父圣典
+    Council of the Brotherhood：兄弟会议会
+    Crystal Skull：水晶头骨
+    Eagle Vision：鹰眼视觉
+    everything is permitted：万事皆允
+    Father of Understanding：洞察之父
+    Grand Temple Key：大神殿钥匙
+    Grappling hook：抓钩
+    grenade launcher：榴弹发射器
+    Hidden Blade：袖剑
+    Hookblade：钩刃
+    Leap of Faith：信仰之跃
+    "Man O' War"：风帆战舰
+    Master：大师
+    Memory Seal：记忆封印
+    mentor：导师
+    Novice：新手
+    Nocvice：新手
+    Nothing is true：万物皆虚
+    Observatory：观测所
+    Old Man of the Mountain：山中老人
+    Order of the Knights Templar：圣殿骑士团
+    Phantom Blade：幻影之刃
+    Piece of Eden：伊甸碎片
+    Precursor box：先行者之盒
+    Puckle gun：转轮炮
+    Ring of Eden：伊甸戒指
+    Rope darts：绳镖
+    Sage：圣者
+    Shroud of Eden：伊甸裹尸布
+    Stave of Eden：伊甸权杖
+    Sword of Eden：伊甸之剑
+    Templar Order：圣殿骑士组织
+    Templar：圣殿骑士
+    The Masyaf Keys：马西亚夫之匙
+    Tomahawk：战斧
+    Viewpoint：鸟瞰点
+    Voynich manuscript：伏尼契手稿
+    Zipline：滑索
+
+禁翻词条
+    Animus
+
+正则表达式
+    \bA(?:kko|kka|cre)\b：阿卡
+    \bFor(?:li|lì)：弗利
+    \bRa(?:fik|fiq)\b：拉菲克
+    \bRobert IV de Sabl(?:é|de) Sabloil\b：萨布莱的罗贝尔四世
+    \bSala(?:i|ì)：萨莱
+    \bWilliam the (?:Old|Elder)\b：老威廉
