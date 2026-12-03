@@ -1,6 +1,6 @@
-版本号：1.0.1
+版本号：1.0.3
 维护者：guideberbs
-更新时间：2026-12-02
+更新时间：2026-12-03
 
 词条
 
@@ -14,12 +14,15 @@
 
     //刺客信条
     //刺客和他们的同伴们
+    Altaïr：阿泰尔
+    Altair：阿泰尔
     "Darim Ibn-La'Ahad" ： 达里姆·伊本-拉阿哈德
     Darim：达里姆
     "Faheem Al-Sayf" ： 法希姆·阿塞夫
     "Al-Sayf"：阿塞夫
     Faheem：法希姆
     "Ibn-La'Ahad"：伊本-拉阿哈德
+    "Ibn- La'Ahad"：伊本-拉阿哈德
     "Kadar Al-Sayf" ：卡达尔·阿塞夫
     Kadar：卡达尔
     "Malik Al-Sayf" ：马利克·阿塞夫
@@ -90,7 +93,7 @@
     Niccolò di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
     Niccolo di Bernardo dei Machiavelli = 尼可罗·迪·贝尔纳多·代·马基亚维利
     Ottaviano Riario = 奥塔维亚诺·里亚里奥
-    Paola = 保拉
+    Paola：保拉
     Petruccio Auditore da Firenze = 彼得鲁乔·奥迪托雷·达·佛罗伦萨
     Poliziano：波利齐亚诺
     Teodora Contanto = 西奥多拉·孔坦托
@@ -272,7 +275,8 @@
     Abel Owens = 埃布尔·欧文斯
     Benjamin Franklin = 本杰明·富兰克林
     George Washington = 乔治·华盛顿
-    Hendrick van der Heul = 亨德里克·范·德·赫尔
+    "Hendrick van der Heul"： 亨德里克·范·德·赫尔
+    Hendrick：亨德里克
 
     //地点
     Davenport Homestead：达文波特家园
@@ -395,7 +399,7 @@
     "Jean-Baptiste Bernadotte"：让-巴蒂斯特·贝尔纳多特
     "Jean-Baptiste"：让-巴蒂斯特
     Bernadotte：贝尔纳多特
-    Louis Antoine Léon de Saint-Just = 路易·安托万·莱昂·德·圣 茹斯特
+    //Louis Antoine Léon de Saint-Just = 路易·安托万·莱昂·德·圣 茹斯特 //和just混淆了，慎用
     Marie Jean Antoine Nicolas de Caritat = 马利·让·安托万·尼古拉·德·卡里塔
     marquis de Condorcet：孔多塞侯爵
     Marquis de Sade：萨德侯爵
@@ -488,10 +492,11 @@
 
     //现代人物
     Clay Kaczmarek = 克莱·卡茨马雷克
-    Desmond Miles = 戴斯蒙德·迈尔斯
+    Desmond Miles = 戴斯蒙·迈尔斯
     Elijah：伊利亚
     Lucy Stillman = 露西·斯蒂尔曼
     Rebecca Crane = 瑞贝卡·克瑞恩
+    Becs：贝卡
     Shaun Hastings = 肖恩·黑斯廷斯
     William Miles = 威廉·迈尔斯
 
@@ -501,6 +506,7 @@
     Juhani Otso Berg = 尤哈尼·奥措·贝格
     Violet da Costa = 维奥莱特·达·科斯塔
     Warren Vidic = 沃伦·韦迪克
+    Daniel Cross = 丹尼尔·克洛斯
 
 通用词条
 
@@ -529,6 +535,7 @@
     Master：大师
     Memory Seal：记忆封印
     mentor：导师
+    Novice：新手
     Nocvice：新手
     Nothing is true：万物皆虚
     Observatory：观测所
@@ -557,10 +564,7 @@
 
 正则表达式
     \bA(?:kko|kka|cre)\b：阿卡
-    \bAlta(?:ïr|ir) Ibn-La'Ahad\b：阿泰尔·伊本-拉阿哈德
-    \bAlta(?:ïr|ir)\b：阿泰尔
     \bFor(?:li|lì)：弗利
-    \bNicco(?:lo|lò) di Bernardo dei Machiavelli\b:尼可罗·迪·贝尔纳多·代·马基亚维利
     \bRa(?:fik|fiq)\b：拉菲克
     \bRobert IV de Sabl(?:é|de) Sabloil\b：萨布莱的罗贝尔四世
     \bSala(?:i|ì)：萨莱
