@@ -579,5 +579,15 @@
     "maintainer": "guideherbs",
     "visibility": true,
     "feedback": "https://github.com/guideherbs"
+  },
+  {
+    "name": "Kingdom Come: Deliverance I & II",
+    "tags": [
+      "天国：拯救2"
+    ],
+    "url": "https://raw.githubusercontent.com/s2911304446-design/KCD-AO3-Glossary/refs/heads/main/KCD_AO3_Glossary.txt",
+    "maintainer": "我什么也不懂",
+    "visibility": true,
+    "feedback": "https://github.com/s2911304446-design"
   }
 ]
