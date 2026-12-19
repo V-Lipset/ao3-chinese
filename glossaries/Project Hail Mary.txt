@@ -1,0 +1,57 @@
+版本号：1.0.0
+维护者：youlan033
+更新时间：2026-12-19
+
+
+词条
+// 此区域区分大小写，用于翻译人名等专有名词
+
+// 人物
+Ryland Grace=瑞恩·格雷斯
+Eva Stratt=伊娃·斯特拉特
+Olesya Ilyukhina=奥列西亚·伊柳希娜
+Rocky：洛基
+Adrian：艾德里安
+Carl：卡尔
+DuBois：杜布瓦
+Shapiro:夏皮罗
+Armando：阿曼多
+linda：琳达
+Mark：马克
+Irina：伊琳娜
+
+
+// 地点
+Erid：波江星
+Tau Ceti：鲸鱼座τ星
+
+
+// 概念
+Petrova line：佩特洛娃线
+ArcLight：弧光号
+Petrovascope：佩特洛娃镜
+Eridian：波江座人
+Taumoeba：τ星虫
+
+
+// 组织
+Petrova Task Force：佩特洛娃专项行动组
+
+
+通用词条
+// 此区域不区分大小写，用于翻译通用概念
+Astrophage：噬星体
+Xenonite：氙岩
+
+
+禁翻词条
+// 此区域区分大小写，用于保持原文
+PHM
+
+
+正则表达式
+\bYáo|Yao\b: 姚
+\bLi[ -]?[Jj]ie\b=立杰
+\bGrover Cleveland Middle( School)?\b：格罗弗·克利夫兰中学
+\bProject Hail Mary\b：挽救计划
+\b(?<!Project )Hail Mary\b：万福玛丽亚号
