@@ -3,7 +3,7 @@
 更新时间：2026-12-19
 
 // 1.0.2-12/19
-// 对于正则表达式进行了修改
+// 对于正则表达式进行了修改，格式修改
 // 增加一些原作笑话
 
 // 1.0.1-12/19
@@ -14,24 +14,22 @@
 // 此区域区分大小写，用于翻译人名等专有名词
 
 // 人物
-Ryland Grace=瑞恩·格雷斯
-Eva Stratt=伊娃·斯特拉特
-Olesya Ilyukhina=奥列西亚·伊柳希娜
-Irina Petrova=伊琳娜·佩特洛娃
+Ryland Grace = 瑞恩·格雷斯
+Eva Stratt = 伊娃·斯特拉特
+Olesya Ilyukhina = 奥列西亚·伊柳希娜
+Irina Petrova = 伊琳娜·佩特洛娃
 Rocky：洛基
 Adrian：艾德里安
 Carl：卡尔
 DuBois：杜布瓦
-Shapiro:夏皮罗
+Shapiro：夏皮罗
 Armando：阿曼多
 linda：琳达
 Mark：马克
 
-
 // 地点
 Erid：波江星
 Tau Ceti：鲸鱼座τ星
-
 
 // 概念
 Petrova line：佩特洛娃线
@@ -39,24 +37,20 @@ ArcLight：弧光号
 Petrovascope：佩特洛娃镜
 Eridian：波江座人A
 
-
 // 组织
 Petrova Task Force：佩特洛娃专项行动组
-
 
 通用词条
 // 此区域不区分大小写，用于翻译通用概念
 Astrophage：噬星体
 Xenonite：氙岩
 Taumoeba：τ星虫
-The Don't Go Crazy room：“别发疯”房间
+"The Don't Go Crazy room"：“别发疯”房间
 Leaky Space Blob：漏水的太空液泡
-
 
 禁翻词条
 // 此区域区分大小写，用于保持原文
 PHM
-
 
 正则表达式
 \bYáo|Yao\b：姚
