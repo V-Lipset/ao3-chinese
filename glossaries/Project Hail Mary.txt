@@ -1,9 +1,13 @@
-版本号：1.0.1
+版本号：1.0.3
 维护者：youlan033
 更新时间：2026-12-19
 
-// 1.0.1-12/19
+// 1.0.2-12/19
 // 对于正则表达式进行了修改
+// 增加一些原作笑话
+
+// 1.0.1-12/19
+// 对于正则表达式的触发条件进行了修改
 // 增加了部分词条
 
 词条
@@ -13,6 +17,7 @@
 Ryland Grace=瑞恩·格雷斯
 Eva Stratt=伊娃·斯特拉特
 Olesya Ilyukhina=奥列西亚·伊柳希娜
+Irina Petrova=伊琳娜·佩特洛娃
 Rocky：洛基
 Adrian：艾德里安
 Carl：卡尔
@@ -21,7 +26,6 @@ Shapiro:夏皮罗
 Armando：阿曼多
 linda：琳达
 Mark：马克
-Irina：伊琳娜
 
 
 // 地点
@@ -33,7 +37,7 @@ Tau Ceti：鲸鱼座τ星
 Petrova line：佩特洛娃线
 ArcLight：弧光号
 Petrovascope：佩特洛娃镜
-Eridian：波江座人
+Eridian：波江座人A
 
 
 // 组织
@@ -46,6 +50,7 @@ Astrophage：噬星体
 Xenonite：氙岩
 Taumoeba：τ星虫
 The Don't Go Crazy room：“别发疯”房间
+Leaky Space Blob：漏水的太空液泡
 
 
 禁翻词条
@@ -54,8 +59,8 @@ PHM
 
 
 正则表达式
-\bYáo|Yao\b: 姚
-\bLi[ -]?[Jj]ie\b=立杰
+\bYáo|Yao\b：姚
+\bLi[ -]?[Jj]ie\b：立杰
 \bGrover Cleveland [Mm]iddle( [Ss]chool)?\b：格罗弗·克利夫兰中学
 \b[Pp]roject(?: the)? [Hh]ail [Mm]ary\b：挽救计划
 \b(?<![Pp]roject ([Tt]he )?)(?:[Tt]he )?[Hh]ail [Mm]ary\b：万福玛丽亚号
