@@ -35,7 +35,7 @@ Tau Ceti：鲸鱼座τ星
 Petrova line：佩特洛娃线
 ArcLight：弧光号
 Petrovascope：佩特洛娃镜
-Eridian：波江座人A
+Eridian：波江座人
 
 // 组织
 Petrova Task Force：佩特洛娃专项行动组
