@@ -589,5 +589,15 @@
     "maintainer": "我什么也不懂",
     "visibility": true,
     "feedback": "https://github.com/s2911304446-design"
+  },
+  {
+    "name": "Project Hail Mary",
+    "tags": [
+      "挽救计划"
+    ],
+    "url": "https://raw.githubusercontent.com/youlan033/ao3-chinese/refs/heads/main/glossaries/Project%20Hail%20Mary.txt",
+    "maintainer": "youlan033",
+    "visibility": true,
+    "feedback": "https://github.com/youlan033"
   }
 ]
