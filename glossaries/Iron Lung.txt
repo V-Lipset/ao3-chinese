@@ -13,16 +13,13 @@ Ava：艾娃
 Jack：杰克
 Markiplier：基萌
 
-
 // 组织
 Consolidation of Iron：钢铁联盟
 Eden：伊甸
 
-
 通用词条
 // 此区域不区分大小写，用于翻译通用概念
 Iron Lung：铁肺
-
 
 禁翻词条
 // 此区域区分大小写，用于保持原文
@@ -35,8 +32,8 @@ SM13
 SM14
 "SM-14"
 
-
 正则表达式
 \b(?i:(the )?Quiet Rapture)\b：寂静被提
 \b(?i:Filament( Station)?)\b：灯丝站
 \bAT[- ]?5\b：AT-5
+\bElli?e\b,埃莉
