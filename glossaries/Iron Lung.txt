@@ -32,8 +32,8 @@ SM13
 SM14
 "SM-14"
 
-正则表达式
-\b(?i:(the )?Quiet Rapture)\b：寂静被提
-\b(?i:Filament( Station)?)\b：灯丝站
+正则表达式i
+/\b(the )?Quiet Rapture\b/i：寂静被提
+/\bFilament( Station)?\b/i：灯丝站
 \bAT[- ]?5\b：AT-5
-\bElli?e\b,埃莉
+\bElli?e\b：埃莉
