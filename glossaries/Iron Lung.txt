@@ -1,0 +1,39 @@
+版本号：1.0.0
+维护者：youlan033
+更新时间：2026-12-19
+
+// 参考电影版字幕组翻译，部分人名选用同人文设定
+
+词条
+// 此区域区分大小写，用于翻译人名等专有名词
+
+// 人物
+Simon Fisher = 西蒙·费舍尔
+Ava：艾娃
+Jack：杰克
+Markiplier：基萌
+
+// 组织
+Consolidation of Iron：钢铁联盟
+Eden：伊甸
+
+通用词条
+// 此区域不区分大小写，用于翻译通用概念
+Iron Lung：铁肺
+
+禁翻词条
+// 此区域区分大小写，用于保持原文
+COI
+"C.O.I."
+"SM-8"
+SM8
+SM13
+"SM-13"
+SM14
+"SM-14"
+
+正则表达式i
+/\b(the )?Quiet Rapture\b/i：寂静被提
+/\bFilament( Station)?\b/i：灯丝站
+\bAT[- ]?5\b：AT-5
+\bElli?e\b：埃莉
