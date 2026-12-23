@@ -609,5 +609,25 @@
     "maintainer": "youlan033",
     "visibility": true,
     "feedback": "https://github.com/youlan033"
+  },
+  {
+    "name": "Iron Lung",
+    "tags": [
+      "铁肺"
+    ],
+    "url": "https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/glossaries/Iron%20Lung.txt",
+    "maintainer": "youlan033",
+    "visibility": true,
+    "feedback": "https://github.com/youlan033"
+  },
+  {
+    "name": "Project Hail Mary",
+    "tags": [
+      "挽救计划"
+    ],
+    "url": "https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/glossaries/Project%20Hail%20Mary.txt",
+    "maintainer": "youlan033",
+    "visibility": true,
+    "feedback": "https://github.com/youlan033"
   }
 ]
