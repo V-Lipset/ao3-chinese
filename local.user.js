@@ -1918,11 +1918,6 @@ For each input segment, translate in three internal steps:
 	const PRUNE_THROTTLE_MS = 30 * 1000;
 
 	/**
-	 * 陈旧代数条目宽限
-	 */
-	const STALE_GEN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
-
-	/**
 	 * 每条目记账开销
 	 */
 	const ENTRY_OVERHEAD_BYTES = 320;
@@ -1999,36 +1994,12 @@ For each input segment, translate in three internal steps:
 				
 				request.onsuccess = (event) => {
 					this.db = event.target.result;
-					// 业务数据版本号：用于在 Key 算法改变时强制清空旧的无效缓存
-					const CURRENT_SCHEMA_VERSION = 2;
-					const savedSchema = GM_getValue('ao3_cache_schema_version', 0);
-					if (savedSchema < CURRENT_SCHEMA_VERSION) {
-						this.clear().then(() => {
-							GM_setValue('ao3_cache_schema_version', CURRENT_SCHEMA_VERSION);
-							Logger.info('System', '缓存数据结构已升级，旧缓存已清空');
-							resolve();
-						});
-					} else {
-						resolve();
-					}
+					resolve();
 				};
 				
-				request.onerror = (event) => {
-					if (event.target.error.name === 'VersionError') {
-						event.preventDefault();
-						Logger.warn('System', '检测到 IndexedDB 版本冲突，正在执行降级重建...');
-						const deleteReq = indexedDB.deleteDatabase(this.dbName);
-						deleteReq.onsuccess = () => {
-							const req2 = indexedDB.open(this.dbName, this.version);
-							req2.onupgradeneeded = request.onupgradeneeded;
-							req2.onsuccess = request.onsuccess;
-							req2.onerror = () => resolve();
-						};
-						deleteReq.onerror = () => resolve();
-						deleteReq.onblocked = () => resolve();
-					} else {
-						resolve();
-					}
+				request.onerror = () => {
+					Logger.warn('System', '翻译缓存数据库打开失败', request.error);
+					resolve();
 				};
 				request.onblocked = () => resolve();
 			});
@@ -2224,10 +2195,6 @@ For each input segment, translate in three internal steps:
 		 */
 		async cleanup(maxItems, expireTime, maxSizeBytes = Infinity) {
 			if (!this.db) return 0;
-			let currentCfgGen = null;
-			try { currentCfgGen = await _ConfigMemo.getSemantic(); } catch (e) { currentCfgGen = null; }
-			const genNow = Date.now();
-			const genExpireTime = genNow - STALE_GEN_GRACE_MS;
 			return new Promise((resolve) => {
 				try {
 					const transaction = this.db.transaction([this.storeName], 'readwrite');
@@ -2269,13 +2236,6 @@ For each input segment, translate in three internal steps:
 									const cur = ev.target.result;
 									if (cur) {
 										const value = cur.value;
-										if (currentCfgGen && value && value.cfgGen !== undefined && value.cfgGen !== currentCfgGen
-											&& (value.timestamp || 0) < genExpireTime) {
-											store.delete(cur.primaryKey);
-											deletedCount++;
-											cur.continue();
-											return;
-										}
 										if (value && value.sizeBytes) totalBytes += value.sizeBytes;
 										const isShort = value && value.shortText !== undefined
 											? value.shortText
