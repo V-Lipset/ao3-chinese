@@ -9,7 +9,7 @@ on:
   pull_request_target:
     branches:
       - main
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, edited, closed]
     paths:
       - 'glossaries/**'
   workflow_dispatch:
@@ -19,28 +19,38 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+permissions: {}
 
 jobs:
   lint-and-review:
-    name: 在线术语表智能审查 (PR)
-    if: (github.event_name == 'pull_request_target' && github.event.action != 'closed') || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')
+    name: 在线术语表质检 (PR)
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.action != 'closed' &&
+      (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) ||
+      (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr_number: ${{ steps.pr_ctx.outputs.pr_number }}
+      head_sha: ${{ steps.pr_ctx.outputs.head_sha }}
+      changes_json: ${{ steps.get_changed.outputs.changes_json }}
+      report: ${{ steps.aria_linter.outputs.report }}
 
     steps:
       - name: 解析目标 PR 上下文
         id: pr_ctx
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PR_INPUT: ${{ inputs.pr_number }}
         with:
           script: |
             let pr = context.payload.pull_request;
             if (!pr) {
-              const prNumber = Number('${{ inputs.pr_number }}'.trim());
+              const prNumber = Number((process.env.PR_INPUT || '').trim());
               if (!Number.isInteger(prNumber) || prNumber <= 0) {
-                core.setFailed(`无效的 PR 编号: ${{ inputs.pr_number }}`);
+                core.setFailed('无效的 PR 编号');
                 return;
               }
               const { data } = await github.rest.pulls.get({
@@ -50,311 +60,169 @@ jobs:
               });
               pr = data;
             }
+            if (pr.state !== 'open' || pr.base?.ref !== 'main' || !pr.base?.sha || !pr.head?.sha || !pr.head?.repo?.full_name) {
+              core.setFailed('PR 必须处于开启状态并以 main 为目标分支');
+              return;
+            }
             core.setOutput('pr_number', String(pr.number));
-            core.setOutput('base_ref', pr.base?.ref || 'main');
-            core.setOutput('head_ref', pr.head?.ref || '');
-            core.setOutput('head_repo', pr.head?.repo?.full_name || context.repo.owner + '/' + context.repo.repo);
+            core.setOutput('base_sha', pr.base.sha);
+            core.setOutput('head_sha', pr.head.sha);
+            core.setOutput('head_ref', pr.head.ref);
+            core.setOutput('head_repo', pr.head.repo.full_name);
 
-      - name: 检出基础仓库代码
-        uses: actions/checkout@v4
+      - name: 检出基础分支质检引擎
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ steps.pr_ctx.outputs.base_ref }}
+          ref: ${{ steps.pr_ctx.outputs.base_sha }}
           path: base_repo
+          persist-credentials: false
 
-      - name: 检出 PR 分支代码
-        uses: actions/checkout@v4
+      - name: 检出待检查的 PR 文件
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ steps.pr_ctx.outputs.head_ref }}
+          ref: ${{ steps.pr_ctx.outputs.head_sha }}
           repository: ${{ steps.pr_ctx.outputs.head_repo }}
           path: pr_repo
-          fetch-depth: 0
+          persist-credentials: false
           allow-unsafe-pr-checkout: true
 
       - name: 设置 Node.js 环境
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 20
-
-      - name: 规范化 PR 标题
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
-            let pr = context.payload.pull_request;
-            if (!pr) {
-              const { data } = await github.rest.pulls.get({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: prNumber,
-              });
-              pr = data;
-            }
-            const prBody = pr.body || '';
-            const prTitle = pr.title || '';
-
-            // 从 PR 内容解析表单字段
-            const isAdd = prBody.includes('- [x] 新增在线术语表') || prBody.includes('- [X] 新增在线术语表');
-            const isUpdate = prBody.includes('- [x] 更新已有在线术语表') || prBody.includes('- [X] 更新已有在线术语表');
-
-            const extractWorkTitle = (body) => {
-              const lines = body.split('\n');
-              for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (line.includes('作品原名') && (line.includes('：') || line.includes(':'))) {
-                  const sepIdx = line.indexOf('：') !== -1 ? line.indexOf('：') : line.indexOf(':');
-                  const cleanVal = (raw) => raw.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, '').trim();
-                  const isPlaceholder = (v) => !v || /^(例如|eg|e\.g\.)[:：]?/i.test(v) || v.includes('梦想协奏曲') || v.includes('BanG Dream') || v.includes('无期迷途');
-                  const after = cleanVal(line.substring(sepIdx + 1));
-                  if (!isPlaceholder(after)) return after;
-                  for (let j = i + 1; j < lines.length; j++) {
-                    const nextLine = lines[j].trim();
-                    if (!nextLine) continue;
-                    if (nextLine.startsWith('-') || nextLine.startsWith('*') || nextLine.startsWith('#')) break;
-                    const val = cleanVal(nextLine);
-                    if (!isPlaceholder(val)) return val;
-                  }
-                }
-              }
-              return '';
-            };
-
-            let workTitle = extractWorkTitle(prBody);
-
-            if (!workTitle) {
-              try {
-                const { data: files } = await github.rest.pulls.listFiles({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: prNumber,
-                });
-                const gFile = files.find(f => f.filename.startsWith('glossaries/') && !f.filename.endsWith('.json'));
-                if (gFile) {
-                  const base = gFile.filename.split('/').pop().replace(/\.txt$/, '');
-                  workTitle = base.replace(/_/g, ' ');
-                }
-              } catch (e) {}
-            }
-
-            if (workTitle && (isAdd || isUpdate)) {
-              const prefix = isAdd ? '新增' : '更新';
-              const targetTitle = `${prefix} ${workTitle} 术语表`;
-              if (prTitle !== targetTitle) {
-                console.log(`自动将 PR 标题从 "${prTitle}" 规范化为 "${targetTitle}"`);
-                await github.rest.pulls.update({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: prNumber,
-                  title: targetTitle
-                });
-              }
-            }
+          node-version: '24'
+          package-manager-cache: false
 
       - name: 获取 PR 变动的术语表文件列表
         id: get_changed
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PR_NUMBER: ${{ steps.pr_ctx.outputs.pr_number }}
+          HEAD_SHA: ${{ steps.pr_ctx.outputs.head_sha }}
         with:
           script: |
-            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
-            const { data: files } = await github.rest.pulls.listFiles({
+            const params = {
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: prNumber,
-            });
-            const glossaryFiles = files
-              .map(f => f.filename)
-              .filter(f => f.startsWith('glossaries/') && !f.endsWith('.json'));
-            core.setOutput('files_json', JSON.stringify(glossaryFiles));
-            console.log('PR 变动术语表文件:', glossaryFiles);
+              pull_number: Number(process.env.PR_NUMBER),
+            };
+            const files = await github.paginate(github.rest.pulls.listFiles, params);
+            const { data: pr } = await github.rest.pulls.get(params);
+            if (pr.head.sha !== process.env.HEAD_SHA) throw Error('PR 已更新，请重新质检');
+            const isGlossary = (file) => /^glossaries\/(?!\.)[^/\\\u0000-\u001f\u007f]+$/u.test(file) && !/\.json$/i.test(file);
+            const changes = files.filter(file => file.status !== 'removed' && isGlossary(file.filename));
+            core.setOutput('changes_json', JSON.stringify(changes.map(({ filename, status, previous_filename }) => ({ filename, status, previous_filename }))));
 
-      - name: 自动修复缺失的 .txt 后缀（仅针对本次变动文件）
-        id: auto_fix
-        if: steps.get_changed.outputs.files_json != '[]'
-        env:
-          FILES_JSON: ${{ steps.get_changed.outputs.files_json }}
-        run: |
-          cd pr_repo
-          node -e '
-            import fs from "node:fs";
-            import path from "node:path";
-            const files = JSON.parse(process.env.FILES_JSON || "[]");
-            let fixed = [];
-            for (const f of files) {
-              if (f.startsWith(".") || f.endsWith(".json")) continue;
-              const actual = fs.existsSync(f) ? f : (f.endsWith(".txt") && fs.existsSync(f.slice(0, -4)) ? f.slice(0, -4) : null);
-              if (actual && !actual.endsWith(".txt") && fs.statSync(actual).isFile()) {
-                fs.renameSync(actual, actual + ".txt");
-                fixed.push(actual);
-              }
-            }
-            if (fixed.length > 0) {
-              fs.writeFileSync(".auto_fixed_files.json", JSON.stringify(fixed));
-              console.log("Fixed files in PR:", fixed);
-            }
-          '
-          if [ -f .auto_fixed_files.json ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add glossaries/
-            git commit -m "chore: 自动为在线术语表文件补充 .txt 后缀"
-            git push origin HEAD:${{ steps.pr_ctx.outputs.head_ref }} || true
-          fi
-
-      - name: 获取最新 Aria 质检引擎
-        if: steps.get_changed.outputs.files_json != '[]'
-        run: |
-          mkdir -p /tmp/aria-engine
-          if [ -f base_repo/tools/glossary-linter.mjs ]; then
-            echo "✅ 优先使用当前基准分支的 base_repo/tools/glossary-linter.mjs 作为质检引擎！"
-            cp base_repo/tools/glossary-linter.mjs /tmp/aria-engine/glossary-linter.mjs
-          else
-            UPSTREAM_CANDIDATES=("Oarcr/ao3-chinese" "V-Lipset/ao3-chinese")
-            for repo in "${UPSTREAM_CANDIDATES[@]}"; do
-              echo "尝试从 $repo 获取最新 glossary-linter.mjs..."
-              if curl -sSfL "https://raw.githubusercontent.com/$repo/main/tools/glossary-linter.mjs" -o /tmp/aria-engine/glossary-linter.mjs; then
-                if [ -s /tmp/aria-engine/glossary-linter.mjs ]; then
-                  echo "✅ 成功从 $repo 获取最新质检引擎！"
-                  break
-                fi
-              fi
-            done
-          fi
-          if [ ! -s /tmp/aria-engine/glossary-linter.mjs ]; then
-            echo "❌ 未找到可用质检引擎！"
-            exit 1
-          fi
-
-      - name: 运行术语表质检脚本
+      - name: 运行基础分支术语表质检
         id: aria_linter
-        if: steps.get_changed.outputs.files_json != '[]'
-        continue-on-error: true
+        if: steps.get_changed.outputs.changes_json != '[]'
         env:
-          FILES_JSON: ${{ steps.get_changed.outputs.files_json }}
+          CHANGES_JSON: ${{ steps.get_changed.outputs.changes_json }}
           HEAD_REF: ${{ steps.pr_ctx.outputs.head_ref }}
         run: |
-          cd pr_repo
-          CODE=0
-          node -e '
-            import { spawnSync } from "node:child_process";
-            import fs from "node:fs";
-            const files = JSON.parse(process.env.FILES_JSON || "[]");
-            const targets = [];
-            for (const f of files) {
-              if (fs.existsSync(f)) targets.push(f);
-              else if (fs.existsSync(f + ".txt")) targets.push(f + ".txt");
-              else if (f.endsWith(".txt") && fs.existsSync(f.slice(0, -4))) targets.push(f.slice(0, -4));
-            }
-            console.log("质检目标文件:", targets);
-            if (targets.length === 0) {
-              console.log("没有找到具体的术语表变动文件，跳过质检");
-              fs.writeFileSync("linter_report.md", "");
-              process.exit(0);
-            }
-            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", process.env.HEAD_REF || "main", "--base-dir", "../base_repo", ...targets];
-            const proc = spawnSync("node", args, { encoding: "utf-8" });
-            fs.writeFileSync("linter_report.md", proc.stdout || "");
-            if (proc.stderr) console.error(proc.stderr);
-            process.exit(proc.status || 0);
-          ' || CODE=$?
-          echo "LINTER_EXIT_CODE=$CODE" >> $GITHUB_ENV
-          rm -f .auto_fixed_files.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import { spawnSync } from 'node:child_process';
 
-      - name: 输出报告至 Job Summary
-        if: steps.get_changed.outputs.files_json != '[]'
-        run: |
-          if [ -f pr_repo/linter_report.md ]; then
-            cat pr_repo/linter_report.md >> $GITHUB_STEP_SUMMARY
-          fi
+          const root = path.resolve('pr_repo');
+          const base = path.resolve('base_repo');
+          const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-pr-'));
+          fs.mkdirSync(path.join(scratch, 'glossaries'));
+          const files = JSON.parse(process.env.CHANGES_JSON).map(file => file.filename);
+          const targets = [];
+          let bytes = 0;
+          for (const file of files) {
+            const source = path.join(root, file);
+            const entry = fs.lstatSync(source);
+            if (!entry.isFile() || fs.realpathSync(source) !== source) throw Error('术语表必须为普通文件');
+            bytes += entry.size;
+            if (entry.size > 2 * 1024 * 1024 || bytes > 20 * 1024 * 1024) throw Error('待质检术语表超过大小限制');
+            fs.copyFileSync(source, path.join(scratch, file));
+            targets.push(file);
+          }
+          const result = spawnSync(process.execPath, [path.join(base, 'tools/glossary-linter.mjs'), '--head-branch', process.env.HEAD_REF, '--base-dir', base, ...targets], {
+            cwd: scratch,
+            env: { PATH: process.env.PATH },
+            encoding: 'utf8',
+            timeout: 120_000,
+          });
+          if (result.error) throw result.error;
+          const report = result.stdout;
+          if (report) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'report=' + Buffer.from(report).toString('base64') + '\n');
+          }
+          process.exitCode = result.status ?? 1;
+          NODE
 
-      - name: 发布或原地更新审查评论
-        if: steps.get_changed.outputs.files_json != '[]'
-        uses: actions/github-script@v7
+  review-pr:
+    name: 更新术语表 PR 审查
+    needs: lint-and-review
+    if: always() && !cancelled() && needs.lint-and-review.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: 检出术语表 PR 处理脚本
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: 规范化 PR 标题并更新审查评论
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PR_NUMBER: ${{ needs.lint-and-review.outputs.pr_number }}
+          HEAD_SHA: ${{ needs.lint-and-review.outputs.head_sha }}
+          CHANGES_JSON: ${{ needs.lint-and-review.outputs.changes_json }}
+          REPORT: ${{ needs.lint-and-review.outputs.report }}
         with:
           script: |
-            const fs = require('fs');
-            const prNumber = Number('${{ steps.pr_ctx.outputs.pr_number }}');
-            const reportPath = 'pr_repo/linter_report.md';
-            if (!fs.existsSync(reportPath)) return;
-            const reportBody = fs.readFileSync(reportPath, 'utf-8');
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-            });
-
-            const ariaComment = comments.find(c => c.body.includes('<!-- aria-glossary-review -->'));
-
-            if (ariaComment) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: ariaComment.id,
-                body: reportBody
-              });
-              console.log('审查评论已就地更新。');
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body: reportBody
-              });
-              console.log('审查评论已创建。');
+            const { pathToFileURL } = require('node:url');
+            const { planGlossaryPr } = await import(pathToFileURL(process.env.GITHUB_WORKSPACE + '/tools/glossary-pr.mjs').href);
+            const pull_number = Number(process.env.PR_NUMBER);
+            const { owner, repo } = context.repo;
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA || pr.base.ref !== 'main') return;
+            const files = JSON.parse(process.env.CHANGES_JSON);
+            const plan = planGlossaryPr(files, pr.body || '');
+            const report = Buffer.from(process.env.REPORT, 'base64').toString('utf8');
+            const notices = plan.notices.map(notice => '> - ' + notice).join('\n');
+            const body = notices ? report.replace('\n\n', '\n\n> [!NOTE]\n> **术语表条目信息**\n>\n' + notices + '\n\n') : report;
+            const params = { owner, repo, issue_number: pull_number };
+            const comments = await github.paginate(github.rest.issues.listComments, params);
+            const comment = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.includes('<!-- aria-glossary-review -->'));
+            if (comment) await github.rest.issues.updateComment({ owner, repo, comment_id: comment.id, body });
+            else await github.rest.issues.createComment({ ...params, body });
+            if (plan.normalizeTitle && plan.title && pr.title !== plan.title) {
+              await github.rest.pulls.update({ owner, repo, pull_number, title: plan.title });
             }
-
-      - name: 判定质检状态
-        if: steps.get_changed.outputs.files_json != '[]'
-        run: |
-          if [ "${{ env.LINTER_EXIT_CODE }}" != "0" ]; then
-            echo "❌ 检测到阻断性语法错误，请根据评论提示进行修改。"
-            exit 1
-          else
-            echo "✅ 术语表质检通过。"
-          fi
 
   push-review:
     name: 在线术语表智能审查 (Push)
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 2
 
       - name: 设置 Node.js 环境
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 20
-
-      - name: 获取最新 Aria 质检引擎
-        id: fetch_engine
-        run: |
-          mkdir -p /tmp/aria-engine
-          if [ -f tools/glossary-linter.mjs ]; then
-            echo "✅ 优先使用本地 tools/glossary-linter.mjs 作为质检引擎！"
-            cp tools/glossary-linter.mjs /tmp/aria-engine/glossary-linter.mjs
-          else
-            UPSTREAM_CANDIDATES=("Oarcr/ao3-chinese" "V-Lipset/ao3-chinese")
-            for repo in "${UPSTREAM_CANDIDATES[@]}"; do
-              echo "尝试从 $repo 获取最新 glossary-linter.mjs..."
-              if curl -sSfL "https://raw.githubusercontent.com/$repo/main/tools/glossary-linter.mjs" -o /tmp/aria-engine/glossary-linter.mjs; then
-                if [ -s /tmp/aria-engine/glossary-linter.mjs ]; then
-                  echo "✅ 成功从 $repo 获取最新质检引擎！"
-                  break
-                fi
-              fi
-            done
-          fi
-          if [ ! -s /tmp/aria-engine/glossary-linter.mjs ]; then
-            echo "❌ 未找到可用质检引擎！"
-            exit 1
-          fi
+          node-version: '24'
+          package-manager-cache: false
 
       - name: 获取变动的术语表文件
         id: get_changed
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
         with:
           script: |
             const commitMsg = context.payload.head_commit?.message || '';
@@ -427,7 +295,7 @@ jobs:
             let fixed = [];
             for (const f of files) {
               if (f.startsWith(".") || f.endsWith(".json") || f.endsWith(".txt")) continue;
-              if (fs.existsSync(f) && fs.statSync(f).isFile()) {
+              if (fs.existsSync(f) && fs.lstatSync(f).isFile() && !fs.existsSync(f + ".txt")) {
                 fs.renameSync(f, f + ".txt");
                 fixed.push(f);
               }
@@ -442,7 +310,7 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add glossaries/
             git commit -m "chore: 自动为在线术语表文件补充 .txt 后缀"
-            git push origin HEAD:${{ github.ref_name }} || true
+            git push origin HEAD:refs/heads/main
           fi
 
       - name: 运行术语表质检脚本
@@ -468,7 +336,7 @@ jobs:
               console.log("未找到待质检的文件。");
               process.exit(0);
             }
-            const args = ["/tmp/aria-engine/glossary-linter.mjs", "--head-branch", process.env.REF_NAME || "main", ...targets];
+            const args = ["tools/glossary-linter.mjs", "--head-branch", process.env.REF_NAME || "main", ...targets];
             const proc = spawnSync("node", args, { encoding: "utf-8" });
             fs.writeFileSync("linter_report.md", proc.stdout || "");
             if (proc.stderr) console.error(proc.stderr);
@@ -486,7 +354,7 @@ jobs:
 
       - name: 发布 Commit 审查评论
         if: steps.get_changed.outputs.skip != 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
         with:
           script: |
             const fs = require('fs');
@@ -521,6 +389,10 @@ jobs:
     name: 同步新术语表至 Wiki
     if: github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
     env:
       HAS_WIKI_PAT: ${{ secrets.WIKI_PAT != '' }}
 
@@ -533,17 +405,17 @@ jobs:
 
       - name: 检出基础仓库最新代码
         if: env.HAS_WIKI_PAT == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.base.ref || 'main' }}
+          ref: main
+          persist-credentials: false
           path: main_repo
-          fetch-depth: 2
 
       - name: 检出 Wiki 仓库
         if: env.HAS_WIKI_PAT == 'true'
         continue-on-error: true
         id: checkout_wiki
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ${{ github.repository }}.wiki
           token: ${{ secrets.WIKI_PAT }}
@@ -551,165 +423,46 @@ jobs:
 
       - name: 写入 Wiki 在线术语库
         if: steps.checkout_wiki.outcome == 'success'
-        run: |
-          cd main_repo
-          node -e '
-            import fs from "node:fs";
-            import path from "node:path";
-            import { execSync } from "node:child_process";
-
-            const prBody = process.env.PR_BODY || "";
-            const prAuthor = process.env.PR_AUTHOR || "";
-            const prNumber = process.env.PR_NUMBER;
-            const repoFullName = process.env.GITHUB_REPOSITORY;
-            const wikiFile = path.resolve("../wiki_repo/在线术语库.md");
-
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const workspace = process.env.GITHUB_WORKSPACE;
+            const root = path.join(workspace, 'main_repo');
+            const helper = path.join(root, 'tools', 'glossary-pr.mjs');
+            const { addGlossariesToWiki, planGlossaryPr } = await import(pathToFileURL(helper).href);
+            const wikiFile = path.join(workspace, 'wiki_repo', '在线术语库.md');
             if (!fs.existsSync(wikiFile)) {
-              console.log("未找到 Wiki 在线术语库.md，跳过同步。");
-              process.exit(0);
+              core.warning('未找到 Wiki 在线术语库.md，跳过同步。');
+              return;
             }
-
-            // 检查贡献合规确认清单中的收录同意项
-            const consentChecked = prBody.includes("- [x] 同意收录至 AO3 Translator 官方在线术语库") ||
-                                   prBody.includes("- [X] 同意收录至 AO3 Translator 官方在线术语库");
-            if (!consentChecked) {
-              console.log("PR 未勾选「同意收录至 AO3 Translator 官方在线术语库」，跳过自动收录至 Wiki。");
-              process.exit(0);
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: pr.number,
+            });
+            const plan = planGlossaryPr(files, pr.body || '');
+            if (!plan.consent) {
+              core.info('PR 未勾选「同意收录至 AO3 Translator 官方在线术语库」，跳过自动收录至 Wiki。');
+              return;
             }
-
-            // 获取仅本次 PR 变更的 glossaries/*.txt 文件列表，彻底杜绝扫描全目录导致的幽灵条目爆发
-            let changedFiles = [];
-            try {
-              const ghOutput = execSync(`gh pr view ${prNumber} --repo ${repoFullName} --json files --jq ".files[].path"`).toString();
-              changedFiles = ghOutput.split("\n").map(f => f.trim()).filter(f => f.startsWith("glossaries/") && f.endsWith(".txt"));
-            } catch (e) {
-              console.log("通过 gh pr view 获取变更文件失败，尝试从 git diff 获取: " + e.message);
-              try {
-                const gitOutput = execSync("git diff --name-only HEAD^ HEAD").toString();
-                changedFiles = gitOutput.split("\n").map(f => f.trim()).filter(f => f.startsWith("glossaries/") && f.endsWith(".txt"));
-              } catch (e2) {
-                console.log("获取变更文件失败: " + e2.message);
+            for (const notice of plan.notices) core.warning(notice);
+            const result = addGlossariesToWiki(fs.readFileSync(wikiFile, 'utf8'), plan, owner + '/' + repo, pr.user.login, file => {
+              const target = path.join(root, file);
+              if (!fs.lstatSync(target, { throwIfNoEntry: false })?.isFile() || fs.realpathSync(target) !== target) {
+                core.warning('跳过缺失或不是普通文件的术语表。');
+                return undefined;
               }
+              return fs.readFileSync(target, 'utf8');
+            });
+            if (result.added.length) {
+              fs.writeFileSync(wikiFile, result.content, 'utf8');
+              const names = result.added.slice(0, 2).join('、');
+              const suffix = result.added.length > 2 ? '等多个术语表' : '术语表';
+              fs.writeFileSync('/tmp/wiki_commit_msg.txt', '新增 ' + names + ' ' + suffix, 'utf8');
             }
-
-            if (changedFiles.length === 0) {
-              console.log("本次 PR 未涉及 glossaries/*.txt 文件新增或修改，跳过 Wiki 同步。");
-              process.exit(0);
-            }
-
-            // 行式智能容错字段提取器
-            function extractPrField(body, keyword) {
-              const lines = body.split("\n");
-              for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (line.includes(keyword) && (line.includes("：") || line.includes(":"))) {
-                  const sepIdx = line.indexOf("：") !== -1 ? line.indexOf("：") : line.indexOf(":");
-                  let after = line.substring(sepIdx + 1).trim();
-                  if (after) {
-                    let val = after.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, "").trim();
-                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途") && !val.includes("無期迷途，Path to Nowhere") && !val.includes("무기미도")) {
-                      return val;
-                    }
-                  }
-                  for (let j = i + 1; j < lines.length; j++) {
-                    const nextLine = lines[j].trim();
-                    if (!nextLine) continue;
-                    if (nextLine.startsWith("-") || nextLine.startsWith("*") || nextLine.startsWith("#")) break;
-                    let val = nextLine.replace(/^[`*_{<"“]+|[`*_{}>"”]+$/g, "").trim();
-                    if (!/^(例如|eg|e\.g\.)[:：]?/i.test(val) && !val.includes("梦想协奏曲") && !val.includes("BanG Dream") && !val.includes("无期迷途") && !val.includes("無期迷途，Path to Nowhere") && !val.includes("무기미도")) {
-                      return val;
-                    }
-                  }
-                }
-              }
-              return "";
-            }
-
-            let wikiContent = fs.readFileSync(wikiFile, "utf-8");
-            let hasNewEntries = false;
-
-            const parsedTitle = extractPrField(prBody, "作品原名");
-            const aliases = extractPrField(prBody, "译名");
-            const rawNick = extractPrField(prBody, "维护者昵称");
-            const contact = extractPrField(prBody, "反馈联系方式");
-
-            const rawSection = extractPrField(prBody, "Raw 链接");
-            const rawUrlMatch = rawSection ? rawSection.match(/https?:\/\/[^\s`<>""\x27)\]}]+/) : null;
-
-            const addedNames = [];
-
-            for (const filePath of changedFiles) {
-              const fileName = path.basename(filePath);
-              const baseName = fileName.replace(/\.txt$/, "");
-              
-              const alreadyExists = wikiContent.includes(`/${encodeURIComponent(fileName)}`) || 
-                                   wikiContent.includes(`/${fileName}`) ||
-                                   (parsedTitle && wikiContent.includes(`### ${parsedTitle}`));
-
-              if (alreadyExists) {
-                console.log(`术语表 "${fileName}" 已在 Wiki 中收录，保持不变。`);
-                continue;
-              }
-
-              console.log(`检测到新增术语表 "${fileName}"，准备写入 Wiki...`);
-
-              let authorInFile = "";
-              let feedbackInFile = "";
-              try {
-                if (fs.existsSync(filePath)) {
-                  const fc = fs.readFileSync(filePath, "utf-8");
-                  const mMatch = fc.match(/^\s*(?:\/\/)?\s*(?:维护者|maintainer)\s*[:：]\s*([^\r\n,，]+)/im);
-                  if (mMatch) authorInFile = mMatch[1].trim();
-                  const fMatch = fc.match(/^\s*(?:\/\/)?\s*(?:反馈方式|联系方式|feedback|contact)\s*[:：]\s*([^\r\n,，]+)/im);
-                  if (fMatch) feedbackInFile = fMatch[1].trim();
-                }
-              } catch (e) {}
-
-              const finalNick = rawNick || authorInFile || prAuthor || "社区贡献者";
-              let contactUrl = "";
-              const effectiveContact = contact || feedbackInFile;
-              if (effectiveContact) {
-                if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveContact)) {
-                  contactUrl = `mailto:${effectiveContact}`;
-                } else if (effectiveContact.startsWith("@")) {
-                  contactUrl = `https://github.com/${effectiveContact.slice(1)}`;
-                } else if (effectiveContact.startsWith("http")) {
-                  contactUrl = effectiveContact;
-                }
-              }
-              if (!contactUrl) {
-                contactUrl = `https://github.com/${finalNick}`;
-              }
-
-              const workTitle = parsedTitle || baseName;
-              let rawUrl = rawUrlMatch ? rawUrlMatch[0] : `https://raw.githubusercontent.com/${repoFullName}/main/glossaries/${encodeURIComponent(fileName)}`;
-
-              const entryLines = [
-                `### ${workTitle}`,
-                aliases ? `* 译名：${aliases}` : null,
-                `* 链接：[${rawUrl}](${rawUrl})`,
-                `* 维护者：[${finalNick}](${contactUrl})`
-              ].filter(Boolean).join("\n");
-
-              const baseWiki = wikiContent.trimEnd();
-              wikiContent = `${baseWiki}\n\n${entryLines}\n`;
-              hasNewEntries = true;
-              addedNames.push(workTitle);
-              console.log(`已将 "${workTitle}" 写入 Wiki。`);
-            }
-
-            if (hasNewEntries) {
-              fs.writeFileSync(wikiFile, wikiContent, "utf-8");
-              const commitMsg = `新增 ${addedNames.join("、")} 术语表`;
-              fs.writeFileSync("/tmp/wiki_commit_msg.txt", commitMsg, "utf-8");
-            }
-          '
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 提交并推送到 Wiki 仓库
         if: steps.checkout_wiki.outcome == 'success'
