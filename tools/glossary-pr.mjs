@@ -161,52 +161,141 @@ function urlValue(raw, kind) {
 function rawFileIdentity(rawUrl) {
   try {
     const url = new URL(rawUrl);
-    if (url.hostname !== 'raw.githubusercontent.com') return undefined;
     const parts = url.pathname.slice(1).split('/').map(decodeURIComponent);
+    if (!parts[0] || !parts[1]) return undefined;
+    const isRawHost = url.hostname === 'raw.githubusercontent.com';
+    const isGithubFile = url.hostname === 'github.com' && ['blob', 'raw'].includes(parts[2]);
+    if (!isRawHost && !isGithubFile) return undefined;
     const path = parts.slice(-2).join('/');
-    if (parts.length < 5 || !isGlossary(path)) return undefined;
-    return { repository: parts.slice(0, 2).join('/').toLowerCase(), path };
+    if (parts.length < (isRawHost ? 5 : 6) || !isGlossary(path)) return undefined;
+    return {
+      repository: parts.slice(0, 2).join('/').toLowerCase(),
+      path,
+      raw: isRawHost || parts[2] === 'raw',
+      ref: parts.slice(isRawHost ? 2 : 3, -2).join('/'),
+    };
   } catch {
     return undefined;
   }
 }
 
-function wikiLink(entry, repository) {
-  const fileName = entry.path.slice('glossaries/'.length);
-  const encoded = encodeURIComponent(fileName).replaceAll('(', '%28').replaceAll(')', '%29');
-  const rawUrl = urlValue(entry.rawUrl, 'raw');
-  if (rawFileIdentity(rawUrl)?.path === entry.path) return rawUrl;
-  return 'https://raw.githubusercontent.com/' + repository + '/main/glossaries/' + encoded;
+function repositoryKey(repository) {
+  const parts = typeof repository === 'string' ? repository.trim().split('/') : [];
+  return parts.length === 2 && parts.every(Boolean) ? parts.join('/').toLowerCase() : '';
 }
 
-export function addGlossariesToWiki(content, plan, repository, author, readGlossary) {
+function encodePath(value) {
+  return String(value).split('/').map(encodeURIComponent).join('/').replaceAll('(', '%28').replaceAll(')', '%29');
+}
+
+function wikiLink(entry, repository, branch, archiveRepository) {
+  const fileName = entry.path.slice('glossaries/'.length);
+  const encoded = encodePath(fileName);
+  const rawUrl = urlValue(entry.rawUrl, 'raw');
+  const identity = rawFileIdentity(rawUrl);
+  const sourceKey = repositoryKey(repository);
+  const archiveKey = repositoryKey(archiveRepository);
+  if (identity?.raw && identity.path === entry.path && (!archiveKey || sourceKey === archiveKey || identity.repository !== archiveKey)) return rawUrl;
+  return 'https://raw.githubusercontent.com/' + repository + '/refs/heads/' + encodePath(branch || 'main') + '/glossaries/' + encoded;
+}
+
+function wikiSections(content) {
+  const starts = Array.from(content.matchAll(/^###\s+.*$/gm), match => match.index);
+  return starts.map((start, index) => {
+    const end = starts[index + 1] ?? content.length;
+    const text = content.slice(start, end);
+    const identities = [];
+    for (const match of text.matchAll(/https?:\/\/[^\s<>()[\]{}]+/g)) {
+      const identity = rawFileIdentity(match[0]);
+      if (!identity) continue;
+      identities.push({ ...identity, url: match[0] });
+    }
+    return {
+      start,
+      end,
+      text,
+      identities,
+    };
+  });
+}
+
+function matchingFiles(section, repositories, path) {
+  return section.identities.filter(file => file.path === path && repositories.has(file.repository));
+}
+
+function removeSection(content, section) {
+  const before = content.slice(0, section.start).replace(/\n+$/u, '');
+  const after = content.slice(section.end).replace(/^\n+/u, '');
+  if (before && after) return before + '\n\n' + after;
+  return before ? before + '\n' : after;
+}
+
+export function addGlossariesToWiki(content, plan, repository, author, readGlossary, options = {}) {
   const added = [];
-  if (!plan.consent) return { content, added };
-  const links = new Set(Array.from(content.matchAll(/^\s*\*\s+链接[:：]\s*(?:\[[^\n]*?\]\()?(https?:\/\/[^\s)]+)/gmu), match => match[1]));
-  const indexedPaths = new Set(Array.from(links, rawFileIdentity)
-    .filter(file => file?.repository === repository.toLowerCase()).map(file => file.path));
+  const updated = [];
+  const removed = [];
+  if (!plan.consent) return { content, added, updated, removed };
+  const archiveRepository = repositoryKey(repository);
+  const sourceRepository = options.sourceRepository || repository;
+  const sourceBranch = options.sourceBranch || 'main';
+  const sourceKey = repositoryKey(sourceRepository);
 
   for (const entry of plan.entries) {
-    if (!entry.added || !entry.path.endsWith('.txt') || indexedPaths.has(entry.path)) continue;
-    const rawUrl = wikiLink(entry, repository);
-    if (links.has(rawUrl)) continue;
-    const source = readGlossary(entry.path);
-    if (typeof source !== 'string') continue;
-    const maintainer = entry.maintainer || source.match(/^\s*(?:\/\/)?\s*(?:维护者|maintainer)\s*[:：]\s*([^\r\n,，]+)/imu)?.[1].trim() || author;
-    const contact = entry.contact || source.match(/^\s*(?:\/\/)?\s*(?:反馈方式|联系方式|feedback|contact)\s*[:：]\s*([^\r\n,，]+)/imu)?.[1].trim() || '';
-    const contactUrl = /^[^\s@()[\]<>]+@[^\s@()[\]<>]+\.[^\s@()[\]<>]+$/u.test(contact) ? 'mailto:' + contact
-      : /^@[\w-]+$/u.test(contact) ? 'https://github.com/' + contact.slice(1)
-        : urlValue(contact) || 'https://github.com/' + encodeURIComponent(author);
-    const section = [
-      '### ' + entry.name,
-      entry.aliases && '* 译名：' + entry.aliases,
-      '* 链接：[' + rawUrl + '](' + rawUrl + ')',
-      '* 维护者：[' + (maintainer || '社区贡献者').replace(/[\[\]]/g, '') + '](' + contactUrl + ')',
-    ].filter(Boolean).join('\n');
-    content = content.trimEnd() + '\n\n' + section + '\n';
-    added.push(entry.name);
-    links.add(rawUrl);
-    indexedPaths.add(entry.path);
+    if (!entry.path.endsWith('.txt')) continue;
+    const rawUrl = wikiLink(entry, sourceRepository, sourceBranch, repository);
+    const desired = rawFileIdentity(rawUrl);
+    if (!desired) continue;
+    const repositories = new Set([archiveRepository, sourceKey, desired.repository].filter(Boolean));
+    const sections = wikiSections(content);
+    const candidates = sections
+      .map(section => ({ section, matches: matchingFiles(section, repositories, entry.path) }))
+      .filter(candidate => candidate.matches.length > 0);
+    const preferred = candidates.find(candidate => candidate.matches.some(file => file.repository === desired.repository))
+      ?? candidates.find(candidate => candidate.matches.some(file => file.repository === sourceKey))
+      ?? candidates[0];
+
+    if (!preferred) {
+      if (!entry.added) continue;
+      const source = readGlossary(entry.path);
+      if (typeof source !== 'string') continue;
+      const maintainer = entry.maintainer || source.match(/^\s*(?:\/\/)?\s*(?:维护者|maintainer)\s*[:：]\s*([^\r\n,，]+)/imu)?.[1].trim() || author;
+      const contact = entry.contact || source.match(/^\s*(?:\/\/)?\s*(?:反馈方式|联系方式|feedback|contact)\s*[:：]\s*([^\r\n,，]+)/imu)?.[1].trim() || '';
+      const contactUrl = /^[^\s@()[\]<>]+@[^\s@()[\]<>]+\.[^\s@()[\]<>]+$/u.test(contact) ? 'mailto:' + contact
+        : /^@[\w-]+$/u.test(contact) ? 'https://github.com/' + contact.slice(1)
+          : urlValue(contact) || 'https://github.com/' + encodeURIComponent(author);
+      const section = [
+        '### ' + entry.name,
+        entry.aliases && '* 译名：' + entry.aliases,
+        '* 链接：[' + rawUrl + '](' + rawUrl + ')',
+        '* 维护者：[' + (maintainer || '社区贡献者').replace(/[\[\]]/g, '') + '](' + contactUrl + ')',
+      ].filter(Boolean).join('\n');
+      content = content.trimEnd() + '\n\n' + section + '\n';
+      added.push(entry.name);
+      continue;
+    }
+
+    const hasDesired = preferred.matches.some(file => file.repository === desired.repository
+      && file.raw && [desired.ref, sourceBranch, 'refs/heads/' + sourceBranch].includes(file.ref));
+    if (!hasDesired) {
+      let sectionText = preferred.section.text;
+      for (const file of preferred.matches) sectionText = sectionText.replaceAll(file.url, rawUrl);
+      content = content.slice(0, preferred.section.start) + sectionText + content.slice(preferred.section.end);
+      updated.push(entry.name);
+    }
+
+    let currentSections = wikiSections(content);
+    let keepIndex = currentSections.findIndex(section => matchingFiles(section, new Set([desired.repository]), entry.path).length > 0);
+    if (keepIndex < 0) {
+      keepIndex = currentSections.findIndex(section => matchingFiles(section, new Set([sourceKey]), entry.path).length > 0);
+    }
+    const duplicates = currentSections
+      .map((section, index) => ({ section, index }))
+      .filter(({ section, index }) => index !== keepIndex && matchingFiles(section, repositories, entry.path).length > 0)
+      .reverse();
+    if (duplicates.length) {
+      for (const { section } of duplicates) content = removeSection(content, section);
+      removed.push(entry.name);
+    }
   }
-  return { content, added };
+  return { content, added, updated, removed };
 }

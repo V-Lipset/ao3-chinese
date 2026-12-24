@@ -449,19 +449,33 @@ jobs:
               return;
             }
             for (const notice of plan.notices) core.warning(notice);
-            const result = addGlossariesToWiki(fs.readFileSync(wikiFile, 'utf8'), plan, owner + '/' + repo, pr.user.login, file => {
+            const archiveRepository = owner + '/' + repo;
+            if (!pr.head.repo?.full_name) core.warning('未获取到 PR 来源仓库，Wiki 链接将回退到主仓库存档。');
+            const sourceRepository = pr.head.repo?.full_name || archiveRepository;
+            const sourceBranch = pr.head.ref || pr.head.repo?.default_branch || pr.base?.ref || 'main';
+            const result = addGlossariesToWiki(fs.readFileSync(wikiFile, 'utf8'), plan, archiveRepository, pr.user.login, file => {
               const target = path.join(root, file);
               if (!fs.lstatSync(target, { throwIfNoEntry: false })?.isFile() || fs.realpathSync(target) !== target) {
                 core.warning('跳过缺失或不是普通文件的术语表。');
                 return undefined;
               }
               return fs.readFileSync(target, 'utf8');
+            }, {
+              sourceRepository,
+              sourceBranch,
             });
-            if (result.added.length) {
+            if (result.added.length || result.updated.length || result.removed.length) {
               fs.writeFileSync(wikiFile, result.content, 'utf8');
-              const names = result.added.slice(0, 2).join('、');
-              const suffix = result.added.length > 2 ? '等多个术语表' : '术语表';
-              fs.writeFileSync('/tmp/wiki_commit_msg.txt', '新增 ' + names + ' ' + suffix, 'utf8');
+              const changed = [...new Set([...result.added, ...result.updated, ...result.removed])];
+              const names = changed.slice(0, 2).join('、');
+              const suffix = changed.length > 2 ? '等多个术语表' : '术语表';
+              const actions = [
+                result.added.length ? '新增' : '',
+                result.updated.length ? '修正' : '',
+                result.removed.length ? '清理' : '',
+              ].filter(Boolean);
+              const action = actions.length === 1 ? actions[0] : actions.slice(0, -1).join('、') + '并' + actions.at(-1);
+              fs.writeFileSync('/tmp/wiki_commit_msg.txt', action + ' ' + names + ' ' + suffix, 'utf8');
             }
 
       - name: 提交并推送到 Wiki 仓库
