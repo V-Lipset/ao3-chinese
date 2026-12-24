@@ -378,7 +378,7 @@
     "tags": [
       "最终幻想 VII"
     ],
-    "url": "https://raw.githubusercontent.com/V-Lipset/ao3-chinese/refs/heads/main/glossaries/最终幻想Ⅶ.txt",
+    "url": "https://raw.githubusercontent.com/tsunaX14/ao3-chinese/refs/heads/patch-5/glossaries/%E6%9C%80%E7%BB%88%E5%B9%BB%E6%83%B3%E2%85%A6.txt",
     "maintainer": "tsunaX14",
     "visibility": true,
     "feedback": "https://github.com/tsunaX14"
@@ -606,26 +606,6 @@
       "铁肺"
     ],
     "url": "https://raw.githubusercontent.com/youlan033/ao3-chinese/refs/heads/main/glossaries/Iron%20Lung.txt",
-    "maintainer": "youlan033",
-    "visibility": true,
-    "feedback": "https://github.com/youlan033"
-  },
-  {
-    "name": "Iron Lung",
-    "tags": [
-      "铁肺"
-    ],
-    "url": "https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/glossaries/Iron%20Lung.txt",
-    "maintainer": "youlan033",
-    "visibility": true,
-    "feedback": "https://github.com/youlan033"
-  },
-  {
-    "name": "Project Hail Mary",
-    "tags": [
-      "挽救计划"
-    ],
-    "url": "https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/glossaries/Project%20Hail%20Mary.txt",
     "maintainer": "youlan033",
     "visibility": true,
     "feedback": "https://github.com/youlan033"
