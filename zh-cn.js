@@ -1,7 +1,7 @@
 /**
  name         AO3 Translator - zh-cn
  namespace    https://github.com/V-Lipset/ao3-chinese
- version      1.10.4-2026-12-25
+ version      1.10.5-2026-12-25
  description  AO3 Translator 的词库文件
  author       V-Lipset
  license      GPL-3.0
