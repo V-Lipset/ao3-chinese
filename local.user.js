@@ -10598,6 +10598,15 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	];
 
 	const SYNC_CATEGORIES = DATA_CATEGORIES.filter(c => c.id !== 'webdavConfig').map(c => c.id);
+	const DATA_EXPORT_FORMAT_VERSION = '1.4';
+
+	function isNewerExportFormatVersion(version, supportedVersion = DATA_EXPORT_FORMAT_VERSION) {
+		if (typeof version !== 'string' || !/^\d+\.\d+$/.test(version)
+			|| typeof supportedVersion !== 'string' || !/^\d+\.\d+$/.test(supportedVersion)) return null;
+		const [major, minor] = version.split('.').map(Number);
+		const [supportedMajor, supportedMinor] = supportedVersion.split('.').map(Number);
+		return major > supportedMajor || (major === supportedMajor && minor > supportedMinor);
+	}
 
 	// 页面配置缓存
 	let pageConfig = {};
@@ -11453,7 +11462,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 		const allData = {
 			metadata: {
-				exportFormatVersion: "1.4",
+				exportFormatVersion: DATA_EXPORT_FORMAT_VERSION,
 				scriptVersion: GM_info.script.version,
 				exportDate: getShanghaiTimeString(),
 				selectedCategories: categories
@@ -11793,10 +11802,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		const oldAutoTranslate = GM_getValue('ao3_auto_translate', false);
 
 		const fileMetadata = jsonData.metadata || {};
-		const fileFormatVersion = parseFloat(fileMetadata.exportFormatVersion || "1.0");
-		const currentScriptSupportedVersion = 1.4;
+		const fileFormatVersion = fileMetadata.exportFormatVersion ?? "1.0";
+		const isNewerFormatVersion = isNewerExportFormatVersion(fileFormatVersion);
+		if (isNewerFormatVersion === null) {
+			return { success: false, message: "无效的备份格式版本。" };
+		}
 
-		if (fileFormatVersion > currentScriptSupportedVersion) {
+		if (isNewerFormatVersion) {
 			try {
 				await showCustomConfirm(
 					`该备份文件的格式版本高于当前插件支持的版本。\n\n强制导入可能会导致部分设置丢失或功能异常。\n是否仍要继续导入？`,
