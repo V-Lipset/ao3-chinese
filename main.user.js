@@ -2,7 +2,7 @@
 // @name         AO3 Translator
 // @namespace    https://github.com/V-Lipset/ao3-chinese
 // @description  为 AO3 打造的中文阅读体验增强工具，支持 UI 界面汉化与多种翻译服务的实时内容翻译。
-// @version      1.10.2-2026-09-22
+// @version      1.10.3-2026-12-25
 // @author       V-Lipset
 // @license      GPL-3.0
 // @include      http*://archiveofourown.org/*
@@ -1919,11 +1919,6 @@ For each input segment, translate in three internal steps:
 	const PRUNE_THROTTLE_MS = 30 * 1000;
 
 	/**
-	 * 陈旧代数条目宽限
-	 */
-	const STALE_GEN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
-
-	/**
 	 * 每条目记账开销
 	 */
 	const ENTRY_OVERHEAD_BYTES = 320;
@@ -2000,36 +1995,12 @@ For each input segment, translate in three internal steps:
 				
 				request.onsuccess = (event) => {
 					this.db = event.target.result;
-					// 业务数据版本号：用于在 Key 算法改变时强制清空旧的无效缓存
-					const CURRENT_SCHEMA_VERSION = 2;
-					const savedSchema = GM_getValue('ao3_cache_schema_version', 0);
-					if (savedSchema < CURRENT_SCHEMA_VERSION) {
-						this.clear().then(() => {
-							GM_setValue('ao3_cache_schema_version', CURRENT_SCHEMA_VERSION);
-							Logger.info('System', '缓存数据结构已升级，旧缓存已清空');
-							resolve();
-						});
-					} else {
-						resolve();
-					}
+					resolve();
 				};
 				
-				request.onerror = (event) => {
-					if (event.target.error.name === 'VersionError') {
-						event.preventDefault();
-						Logger.warn('System', '检测到 IndexedDB 版本冲突，正在执行降级重建...');
-						const deleteReq = indexedDB.deleteDatabase(this.dbName);
-						deleteReq.onsuccess = () => {
-							const req2 = indexedDB.open(this.dbName, this.version);
-							req2.onupgradeneeded = request.onupgradeneeded;
-							req2.onsuccess = request.onsuccess;
-							req2.onerror = () => resolve();
-						};
-						deleteReq.onerror = () => resolve();
-						deleteReq.onblocked = () => resolve();
-					} else {
-						resolve();
-					}
+				request.onerror = () => {
+					Logger.warn('System', '翻译缓存数据库打开失败', request.error);
+					resolve();
 				};
 				request.onblocked = () => resolve();
 			});
@@ -2225,10 +2196,6 @@ For each input segment, translate in three internal steps:
 		 */
 		async cleanup(maxItems, expireTime, maxSizeBytes = Infinity) {
 			if (!this.db) return 0;
-			let currentCfgGen = null;
-			try { currentCfgGen = await _ConfigMemo.getSemantic(); } catch (e) { currentCfgGen = null; }
-			const genNow = Date.now();
-			const genExpireTime = genNow - STALE_GEN_GRACE_MS;
 			return new Promise((resolve) => {
 				try {
 					const transaction = this.db.transaction([this.storeName], 'readwrite');
@@ -2270,13 +2237,6 @@ For each input segment, translate in three internal steps:
 									const cur = ev.target.result;
 									if (cur) {
 										const value = cur.value;
-										if (currentCfgGen && value && value.cfgGen !== undefined && value.cfgGen !== currentCfgGen
-											&& (value.timestamp || 0) < genExpireTime) {
-											store.delete(cur.primaryKey);
-											deletedCount++;
-											cur.continue();
-											return;
-										}
 										if (value && value.sizeBytes) totalBytes += value.sizeBytes;
 										const isShort = value && value.shortText !== undefined
 											? value.shortText
@@ -10639,6 +10599,15 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	];
 
 	const SYNC_CATEGORIES = DATA_CATEGORIES.filter(c => c.id !== 'webdavConfig').map(c => c.id);
+	const DATA_EXPORT_FORMAT_VERSION = '1.4';
+
+	function isNewerExportFormatVersion(version, supportedVersion = DATA_EXPORT_FORMAT_VERSION) {
+		if (typeof version !== 'string' || !/^\d+\.\d+$/.test(version)
+			|| typeof supportedVersion !== 'string' || !/^\d+\.\d+$/.test(supportedVersion)) return null;
+		const [major, minor] = version.split('.').map(Number);
+		const [supportedMajor, supportedMinor] = supportedVersion.split('.').map(Number);
+		return major > supportedMajor || (major === supportedMajor && minor > supportedMinor);
+	}
 
 	// 页面配置缓存
 	let pageConfig = {};
@@ -11494,7 +11463,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 		const allData = {
 			metadata: {
-				exportFormatVersion: "1.4",
+				exportFormatVersion: DATA_EXPORT_FORMAT_VERSION,
 				scriptVersion: GM_info.script.version,
 				exportDate: getShanghaiTimeString(),
 				selectedCategories: categories
@@ -11834,10 +11803,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		const oldAutoTranslate = GM_getValue('ao3_auto_translate', false);
 
 		const fileMetadata = jsonData.metadata || {};
-		const fileFormatVersion = parseFloat(fileMetadata.exportFormatVersion || "1.0");
-		const currentScriptSupportedVersion = 1.4;
+		const fileFormatVersion = fileMetadata.exportFormatVersion ?? "1.0";
+		const isNewerFormatVersion = isNewerExportFormatVersion(fileFormatVersion);
+		if (isNewerFormatVersion === null) {
+			return { success: false, message: "无效的备份格式版本。" };
+		}
 
-		if (fileFormatVersion > currentScriptSupportedVersion) {
+		if (isNewerFormatVersion) {
 			try {
 				await showCustomConfirm(
 					`该备份文件的格式版本高于当前插件支持的版本。\n\n强制导入可能会导致部分设置丢失或功能异常。\n是否仍要继续导入？`,
