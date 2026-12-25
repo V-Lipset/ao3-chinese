@@ -2,23 +2,24 @@
 // @name         AO3 Translator
 // @namespace    https://github.com/V-Lipset/ao3-chinese
 // @description  为 AO3 打造的中文阅读体验增强工具，支持 UI 界面汉化与多种翻译服务的实时内容翻译。
-// @version      1.10.4-2026-12-25
+// @version      1.10.5-2026-12-25
 // @author       V-Lipset
 // @license      GPL-3.0
 // @include      http*://archiveofourown.org/*
-// @include      http*://archiveofourown.gay/*
-// @match        https://neversleep.top/*
+// @match        https://nlzq.one/*
+// @match        https://notfun.one/*
+// @match        https://go3-cn.online/*
+// @match        https://go3-cn.xyz/*
+// @match        https://go3-cn.blog/*
+// @match        https://www.ao3-cn.com/*
+// @match        https://mera.moe/*
 // @match        https://jdkg.org/*
-// @match        https://bk3.jdkg.org/*
-// @match        https://archiveofourown.site/*
-// @match        https://ao3mirror.site/*
-// @match        https://ao1s.top/*
-// @match        https://ao3l.site/*
-// @match        https://i.aois.top/*
-// @match        https://xn--iao3-lw4b.ws/*
-// @match        https://ao3sg.hyf9588.tech/*
-// @match        https://ao3rc.hyf9588.tech/*
-// @icon         https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/assets/AOT.png
+// @match        https://94liang.com/*
+// @match        https://ketang.org/*
+// @match        https://rukeng.me/*
+// @match        https://plotbun.page/*
+// @match        https://baogeng.net/*
+// @icon         https://raw.githubusercontent.com/V-Lipset/ao3-chinese/main/assets/AOT-icon.png
 // @resource     vIcon https://cdn.jsdelivr.net/gh/V-Lipset/ao3-chinese@main/assets/icon.png
 // @resource     santaHat https://cdn.jsdelivr.net/gh/V-Lipset/ao3-chinese@main/assets/santa%20hat.png
 // @supportURL   https://github.com/V-Lipset/ao3-chinese/issues
@@ -10754,7 +10755,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		const KEYBOARD_MIN_HEIGHT = 120;
 		const KEYBOARD_CLOSE_SETTLE_MS = 250;
 
-		let isPointerDown = false;
+		let activePointerId = null;
 		let isDragging = false;
 		let preventClick = false;
 		let startCoords = { x: 0, y: 0 };
@@ -10800,28 +10801,53 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		const isMobileKeyboardState = () => isTouchCapable() && isBottomObstructed();
 
 		const limitNumber = (num, min, max) => Math.max(min, Math.min(num, max));
+		const getVisibleArea = () => {
+			const vv = getVisualViewport();
+			const left = vv?.offsetLeft ?? 0;
+			const top = vv?.offsetTop ?? 0;
+			const width = vv?.width > 0 ? vv.width : (document.documentElement.clientWidth || window.innerWidth);
+			const height = vv?.height > 0 ? vv.height : window.innerHeight;
+			return { left, top, right: left + width, bottom: top + height };
+		};
+		const getPosition = () => ({ x: parseFloat(fabContainer.style.left) || 0, y: parseFloat(fabContainer.style.top) || 0 });
+		const clampPosition = (pos, area = getVisibleArea()) => ({
+			x: limitNumber(pos.x, area.left, area.right - fabSize.width),
+			y: limitNumber(pos.y, area.top, area.bottom - fabSize.height)
+		});
+		const insetPosition = (pos) => {
+			const area = getVisibleArea();
+			const clamped = clampPosition(pos, area);
+			return clampPosition({
+				x: clamped.x + Math.sign(clamped.x - pos.x) * RETRACT_MARGIN,
+				y: clamped.y + Math.sign(clamped.y - pos.y) * RETRACT_MARGIN
+			}, area);
+		};
 		const getPositionFromStorage = () => {
 			const raw = GM_getValue(FAB_POSITION_KEY);
 			if (!raw || typeof raw !== 'object') return null;
 			const winW = document.documentElement.clientWidth;
 			const baseH = Math.max(maxWinHeight, window.innerHeight);
 			if (typeof raw.xRatio === 'number' && typeof raw.yRatio === 'number') {
-				return { x: raw.xRatio * winW, y: raw.yRatio * baseH };
+				const x = raw.xRatio * winW;
+				const y = raw.yRatio * baseH;
+				if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
 			}
-			if (typeof raw.x === 'number' && typeof raw.y === 'number') {
+			if (Number.isFinite(raw.x) && Number.isFinite(raw.y)) {
 				return { x: raw.x, y: raw.y };
 			}
 			return null;
 		};
-		const savePosition = debounce((pos) => {
+		const writePosition = debounce((pos) => GM_setValue(FAB_POSITION_KEY, pos), 500);
+		const savePosition = (pos) => {
+			if (preKeyboardPos) return;
 			const winW = document.documentElement.clientWidth;
 			const baseH = Math.max(maxWinHeight, window.innerHeight);
-			GM_setValue(FAB_POSITION_KEY, {
+			writePosition({
 				xRatio: winW > 0 ? pos.x / winW : 0,
 				yRatio: baseH > 0 ? pos.y / baseH : 0,
 				x: pos.x, y: pos.y
 			});
-		}, 500);
+		};
 
 		const updateFabSize = () => {
 			const rect = fabContainer.getBoundingClientRect();
@@ -10876,30 +10902,29 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		};
 
 		// 核心位置判定逻辑
-		const snapDecision = (forceRetract = false, useTransition = true) => {
-			if (isDragging) return;
+		const snapDecision = (forceRetract = false, useTransition = true, persist = true) => {
+			if (isDragging || fabContainer.style.display === 'none') return;
 			// 键盘级遮挡期间不贴边：避免贴到键盘下方；地址栏等小遮挡不受影响
-			if (isKeyboardObstructed()) return;
+			if (isKeyboardObstructed()) {
+				repositionForKeyboard();
+				return;
+			}
 			window.removeEventListener('mousemove', checkMouseLeave);
 
 			// 最高优先级：面板打开时，绝对不允许贴边
 			if (panelLogic.panel && panelLogic.panel.style.display === 'flex') {
-				activateFab();
+				activateFab(useTransition);
 				return;
 			}
 
-			const winW = document.documentElement.clientWidth;
-			noteViewportHeight(window.innerHeight);
-
-			// 统一全高坐标系：贴边计算始终基于历史最大高度
-			const effectiveH = maxWinHeight;
-			const currentPos = { x: parseFloat(fabContainer.style.left || 0), y: parseFloat(fabContainer.style.top || 0) };
+			const area = getVisibleArea();
+			const currentPos = getPosition();
 
 			const dist = {
-				left: currentPos.x,
-				right: winW - (currentPos.x + fabSize.width),
-				top: currentPos.y,
-				bottom: effectiveH - (currentPos.y + fabSize.height)
+				left: currentPos.x - area.left,
+				right: area.right - (currentPos.x + fabSize.width),
+				top: currentPos.y - area.top,
+				bottom: area.bottom - (currentPos.y + fabSize.height)
 			};
 
 			const isNearLeft = dist.left < SNAP_THRESHOLD;
@@ -10911,9 +10936,12 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			let shouldSnap = true;
 
 			// 角落保护：如果同时靠近两个相邻边缘，弹开一段安全距离，并保持完全显示
-			if ((isNearLeft && isNearTop) || (isNearLeft && isNearBottom) || (isNearRight && isNearTop) || (isNearRight && isNearBottom)) {
-				finalPos.x = isNearLeft ? SAFE_MARGIN : winW - fabSize.width - SAFE_MARGIN;
-				finalPos.y = isNearTop ? SAFE_MARGIN : effectiveH - fabSize.height - SAFE_MARGIN;
+			if (((isNearLeft || isNearRight) && (isNearTop || isNearBottom)) ||
+				area.right - area.left < fabSize.width || area.bottom - area.top < fabSize.height) {
+				finalPos = clampPosition({
+					x: dist.left < dist.right ? area.left + SAFE_MARGIN : area.right - fabSize.width - SAFE_MARGIN,
+					y: dist.top < dist.bottom ? area.top + SAFE_MARGIN : area.bottom - fabSize.height - SAFE_MARGIN
+				}, area);
 				fabContainer.classList.remove('snapped');
 				fabContainer.classList.add('is-active');
 			}
@@ -10923,9 +10951,9 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				const minHorizontal = Math.min(dist.left, dist.right);
 
 				if (minHorizontal < minVertical) {
-					finalPos.x = isNearLeft ? -fabSize.width / 2 : winW - fabSize.width / 2;
+					finalPos.x = (dist.left < dist.right ? area.left : area.right) - fabSize.width / 2;
 				} else {
-					finalPos.y = isNearTop ? -fabSize.height / 2 : effectiveH - fabSize.height / 2;
+					finalPos.y = (dist.top < dist.bottom ? area.top : area.bottom) - fabSize.height / 2;
 				}
 				fabContainer.classList.add('snapped');
 				fabContainer.classList.remove('is-active');
@@ -10938,53 +10966,36 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 			if (shouldSnap || forceRetract) {
 				setPosition(finalPos, useTransition);
-				savePosition(finalPos);
+				if (persist) savePosition(finalPos);
 			}
 		};
 
 		// 激活悬浮球 (向内侧移动一点安全距离，完全显示)
-		const activateFab = () => {
-			if (isDragging) return;
+		const activateFab = (useTransition = true) => {
+			if (isDragging || fabContainer.style.display === 'none') return;
 			window.removeEventListener('mousemove', checkMouseLeave);
 
 			clearAutoSnapTimer();
 			fabContainer.classList.add('is-active');
 			fabContainer.classList.remove('snapped');
 
-			const winW = document.documentElement.clientWidth;
-			const winH = maxWinHeight;
-			const currentPos = { x: parseFloat(fabContainer.style.left), y: parseFloat(fabContainer.style.top) };
-			let newPos = { ...currentPos };
-
-			// 向内侧移动 RETRACT_MARGIN 距离
-			if (currentPos.x < 0) newPos.x = RETRACT_MARGIN;
-			else if (currentPos.x > winW - fabSize.width) newPos.x = winW - fabSize.width - RETRACT_MARGIN;
-
-			if (currentPos.y < 0) newPos.y = RETRACT_MARGIN;
-			else if (currentPos.y > winH - fabSize.height) newPos.y = winH - fabSize.height - RETRACT_MARGIN;
-
-			setPosition(newPos, true);
-			// 键盘弹起时，激活后仍保持可见
-			if (isMobileKeyboardState()) repositionForKeyboard();
+			if (isKeyboardObstructed()) repositionForKeyboard();
+			setPosition(insetPosition(getPosition()), useTransition);
 		};
 
 		// 键盘弹起时的临时位移
 		const repositionForKeyboard = () => {
 			if (isDragging) return;
-			const obstruction = getBottomObstructionHeight();
-			if (obstruction < KEYBOARD_MIN_HEIGHT) return;
-			const vv = getVisualViewport();
-			const currentH = window.innerHeight;
-			const visibleBottom = (vv && vv.height > 0) ? (vv.offsetTop + vv.height) : currentH;
-			const pos = { x: parseFloat(fabContainer.style.left || 0), y: parseFloat(fabContainer.style.top || 0) };
-			if (pos.y + fabSize.height <= visibleBottom) return;
+			const pos = getPosition();
+			const next = insetPosition(pos);
+			if (next.x === pos.x && next.y === pos.y) return;
 			if (!preKeyboardPos) preKeyboardPos = { ...pos };
-			const newY = Math.max(RETRACT_MARGIN, visibleBottom - fabSize.height - RETRACT_MARGIN);
-			if (Math.abs(newY - pos.y) > 1) setPosition({ x: pos.x, y: newY }, true);
+			setPosition(next);
 		};
 
 		// 键盘收起后的归位：恢复临时位移前的位置，回到全高坐标系并贴边
 		const restoreAfterKeyboard = () => {
+			if (isDragging) return;
 			if (preKeyboardPos) {
 				setPosition(preKeyboardPos, true);
 				preKeyboardPos = null;
@@ -11043,83 +11054,85 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		// 事件监听
 
 		const onPointerDown = (e) => {
-			if (e.button !== 0 && e.pointerType !== 'touch') return;
-
+			if (activePointerId !== null || (e.button !== 0 && e.pointerType !== 'touch')) return;
+			activePointerId = e.pointerId;
 			lastPointerType = e.pointerType;
-			fabContainer.setPointerCapture(e.pointerId);
-			isPointerDown = true;
-			isDragging = false;
+			try {
+				fabContainer.setPointerCapture?.(e.pointerId);
+			} catch {
+				// 捕获失败时继续由 window 监听本页面内的指针事件
+			}
 			preventClick = false;
 			hasLongPressed = false;
 			startCoords = { x: e.clientX, y: e.clientY };
-			startPosition = { x: parseFloat(fabContainer.style.left || 0), y: parseFloat(fabContainer.style.top || 0) };
-			fabContainer.style.transition = 'none';
-
+			const { left, top } = fabContainer.getBoundingClientRect();
+			startPosition = { x: left, y: top };
 			clearAutoSnapTimer();
 
 			longPressTimer = setTimeout(() => {
-				if (!isDragging) {
-					hasLongPressed = true;
-					const currentMode = GM_getValue('ao3_translation_mode', 'unit');
-					const config = GM_getValue('ao3_fab_actions', DEFAULT_CONFIG.GENERAL.fab_actions);
-					const action = config[currentMode]['long_press'];
-					handleFabAction(action);
-				}
+				longPressTimer = null;
+				if (activePointerId === null || isDragging) return;
+				hasLongPressed = true;
+				const currentMode = GM_getValue('ao3_translation_mode', 'unit');
+				const config = GM_getValue('ao3_fab_actions', DEFAULT_CONFIG.GENERAL.fab_actions);
+				const action = config[currentMode]['long_press'];
+				handleFabAction(action);
 			}, LONG_PRESS_DURATION);
 		};
 
 		const onPointerMove = (e) => {
-			if (!isPointerDown) return;
+			if (e.pointerId !== activePointerId) return;
+			if (lastPointerType === 'mouse' && (e.buttons & 1) === 0) {
+				finishPointer(true);
+				return;
+			}
 			const dx = e.clientX - startCoords.x;
 			const dy = e.clientY - startCoords.y;
-
-			if (!isDragging && Math.sqrt(dx * dx + dy * dy) > DRAG_THRESHOLD) {
+			if (!isDragging && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
 				isDragging = true;
 				preventClick = true;
-				if (longPressTimer) {
-					clearTimeout(longPressTimer);
-					longPressTimer = null;
-				}
+				clearTimeout(longPressTimer);
+				longPressTimer = null;
 				fabContainer.classList.add('dragging');
 				fabContainer.classList.remove('snapped', 'is-active');
 			}
-
-			if (isDragging) {
-				const newX = startPosition.x + dx;
-				const newY = startPosition.y + dy;
-				setPosition({ x: newX, y: newY });
-			}
+			if (isDragging) setPosition(clampPosition({ x: startPosition.x + dx, y: startPosition.y + dy }));
 		};
 
-		const onPointerUp = (e) => {
-			if (!isPointerDown) return;
-			fabContainer.releasePointerCapture(e.pointerId);
-			isPointerDown = false;
-
-			if (longPressTimer) {
-				clearTimeout(longPressTimer);
-				longPressTimer = null;
+		const finishPointer = (cancelled) => {
+			const pointerId = activePointerId;
+			if (pointerId === null) return;
+			const dragged = isDragging;
+			activePointerId = null;
+			isDragging = false;
+			clearTimeout(longPressTimer);
+			longPressTimer = null;
+			fabContainer.classList.remove('dragging');
+			try {
+				if (fabContainer.hasPointerCapture?.(pointerId)) fabContainer.releasePointerCapture(pointerId);
+			} catch {
+				// 浏览器可能已经释放指针捕获
 			}
+			if (cancelled) preventClick = true;
+			if (hasLongPressed && !cancelled) panelLogic.setIgnoreOutsideClick();
+			if (!dragged) return;
 
-			if (hasLongPressed) {
-				panelLogic.setIgnoreOutsideClick();
-			}
-
-			if (isDragging) {
-				isDragging = false;
-				fabContainer.classList.remove('dragging');
-
-				const winW = document.documentElement.clientWidth;
-				const winH = maxWinHeight;
-				let finalPos = { x: parseFloat(fabContainer.style.left), y: parseFloat(fabContainer.style.top) };
-				finalPos.x = limitNumber(finalPos.x, 0, winW - fabSize.width);
-				finalPos.y = limitNumber(finalPos.y, 0, winH - fabSize.height);
-				setPosition(finalPos);
-				savePosition(finalPos);
+			if (cancelled) setPosition(startPosition);
+			else {
+				setPosition(clampPosition(getPosition()));
 				preKeyboardPos = null;
-				snapDecision(false, false);
-				if (isMobileKeyboardState()) repositionForKeyboard();
 			}
+			if (isKeyboardObstructed()) {
+				repositionForKeyboard();
+				if (!cancelled) savePosition(getPosition());
+				return;
+			}
+			snapDecision(true, false, false);
+			if (!cancelled) savePosition(getPosition());
+		};
+
+		const cancelPointer = (e) => {
+			if (e.pointerId === activePointerId) finishPointer(true);
 		};
 
 		// 点击逻辑分发
@@ -11175,8 +11188,17 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		});
 
 		fabContainer.addEventListener('pointerdown', onPointerDown);
-		fabContainer.addEventListener('pointermove', onPointerMove);
-		fabContainer.addEventListener('pointerup', onPointerUp);
+		window.addEventListener('pointermove', onPointerMove, true);
+		window.addEventListener('pointerup', (e) => {
+			if (e.pointerId === activePointerId) finishPointer(false);
+		}, true);
+		window.addEventListener('pointercancel', cancelPointer, true);
+		fabContainer.addEventListener('lostpointercapture', cancelPointer);
+		window.addEventListener('blur', () => finishPointer(true));
+		window.addEventListener('pagehide', () => finishPointer(true));
+		document.addEventListener('visibilitychange', () => {
+			if (document.hidden) finishPointer(true);
+		});
 		
 		// 右键菜单逻辑
 		fabContainer.addEventListener('contextmenu', (e) => {
@@ -11210,7 +11232,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				return;
 			}
 
-			const obstructed = isBottomObstructed();
+			const obstructed = isKeyboardObstructed();
 			let nextState = keyboardState;
 			if (keyboardState === 'closing') {
 			} else if (obstructed) {
@@ -11221,6 +11243,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 			if (nextState === keyboardState) {
 				if (obstructed) repositionForKeyboard();
+				else if (keyboardState === 'closed') snapDecision(true);
 				return;
 			}
 			keyboardState = nextState;
@@ -11231,7 +11254,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			} else if (keyboardState === 'closing') {
 				keyboardTimer = setTimeout(() => {
 					keyboardTimer = null;
-					if (isBottomObstructed()) {
+					if (isKeyboardObstructed()) {
 						keyboardState = 'open';
 						repositionForKeyboard();
 					} else {
@@ -11242,12 +11265,24 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			}
 		};
 
+		const fitVisiblePosition = () => {
+			if (isDragging) setPosition(clampPosition(getPosition()));
+			else snapDecision(true, false, false);
+		};
 		const onResize = debounce(handleViewportChange, 200);
-		window.addEventListener('resize', onResize);
+		window.addEventListener('resize', () => {
+			if (isDragging) fitVisiblePosition();
+			onResize();
+		});
 
 		const vvForListen = getVisualViewport();
 		if (vvForListen && typeof vvForListen.addEventListener === 'function') {
-			vvForListen.addEventListener('resize', debounce(handleViewportChange, 120), { passive: true });
+			const onVisualResize = debounce(handleViewportChange, 120);
+			vvForListen.addEventListener('resize', () => {
+				if (isDragging) fitVisiblePosition();
+				onVisualResize();
+			}, { passive: true });
+			vvForListen.addEventListener('scroll', fitVisiblePosition, { passive: true });
 		}
 
 		const initializePosition = () => {
@@ -11262,8 +11297,9 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				};
 			}
 			setPosition(initialPosition);
+			snapDecision(true, false, false);
 			setTimeout(() => {
-				if (isMobileKeyboardState()) {
+				if (isKeyboardObstructed()) {
 					keyboardState = 'open';
 					repositionForKeyboard();
 				} else if (!isEditableFocused()) {
@@ -11277,9 +11313,11 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		return {
 			toggleFabVisibility: (forceState) => {
 				const showFab = forceState !== undefined ? forceState : GM_getValue('show_fab', true);
+				if (!showFab) finishPointer(true);
 				fabContainer.style.display = showFab ? 'block' : 'none';
-				if (showFab && statusLightController) {
-					statusLightController.updateDirection();
+				if (showFab) {
+					updateFabSize();
+					snapDecision(true, false, false);
 				}
 			},
 			retractFab: () => snapDecision(true),
@@ -12768,7 +12806,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 							<option value="ERROR">ERROR</option>
 							<option value="OFF">OFF</option>
 						</select>
-						<label for="setting-log-level" class="settings-label">日志级别</label>
+						<label for="setting-log-level" class="settings-label">日志记录级别</label>
 					</div>
 					<div class="settings-group static-label settings-group-select">
 						<div id="btn-view-logs" class="settings-control settings-select pseudo-select">查看实时日志</div>
@@ -12900,7 +12938,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 					<div id="webdav-container-interval" class="settings-group static-label" style="display: none;">
 						<div class="input-wrapper">
-							<input type="number" id="setting-webdav-interval" class="settings-control settings-input" placeholder="配置变更立即同步；此间隔仅定期检查云端更新" spellcheck="false">
+							<input type="number" id="setting-webdav-interval" class="settings-control settings-input" placeholder="60" spellcheck="false">
 							<label for="setting-webdav-interval" class="settings-label">定期检查间隔 (分钟)</label>
 							<button class="settings-action-button-inline" data-field="autoSync">保存</button>
 						</div>
@@ -13173,7 +13211,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 						<label for="setting-select-glossary-manage" class="settings-label">已导入的术语表</label>
 					</div>
 					<div id="view-imported-glossary-container" class="settings-group static-label settings-group-select" style="display: none;">
-						<div id="btn-view-imported-glossary" class="settings-control settings-select pseudo-select">查看术语表</div>
+						<button type="button" id="btn-view-imported-glossary" class="settings-control settings-select pseudo-select" aria-haspopup="dialog">查看术语表</button>
 						<span class="settings-label">查看当前术语表</span>
 					</div>
 
@@ -16945,6 +16983,11 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				if (switchLabel) switchLabel.textContent = '显示翻译按钮';
 				this.masterSwitch.checked = GM_getValue('enable_transDesc', DEFAULT_CONFIG.GENERAL.enable_transDesc);
 			}
+			// iOS WebKit 不支持 :host-context()，用宿主类驱动整页状态灯显隐。
+			if (shadowHost) shadowHost.classList.toggle('ao3-full-page-mode', isFullPage);
+			document.dispatchEvent(new CustomEvent(CUSTOM_EVENTS.STATUS_LIGHT_TOGGLED, {
+				detail: { show: GM_getValue('show_status_light', true) }
+			}));
 
 			this.fromLangSelect.value = GM_getValue('from_lang', DEFAULT_CONFIG.GENERAL.from_lang);
 			this.toLangSelect.value = GM_getValue('to_lang', DEFAULT_CONFIG.GENERAL.to_lang);
@@ -18887,7 +18930,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 
 		const note = document.createElement('span');
 		note.className = 'ao3-blocker-note';
-		note.textContent = `屏蔽原因: ${reason}`;
+		note.textContent = `屏蔽原因：${reason}`;
 
 		const toggle = document.createElement('div');
 		toggle.className = 'ao3-blocker-toggle';
@@ -27145,7 +27188,7 @@ Your task is to translate multiple text segments provided by the user. For each 
 			#ao3-trans-fab-container:hover #ao3-trans-fab { transform: scale(1.05); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
 			.fab-icon { width: 26px; height: 26px; background-image: var(--fab-icon-url); background-size: contain; background-repeat: no-repeat; background-position: center; filter: brightness(0) invert(1); }
 			.fab-status-light { position: absolute; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #ffffff; top: 50%; left: 50%; margin-top: -4px; margin-left: -4px; transform-origin: center; transition: background-color 0.3s ease; z-index: 11; pointer-events: none; display: none; transform: rotate(var(--light-angle, 0deg)) translateY(-21px) scale(1); }
-			:host-context(.ao3-full-page-mode) .fab-status-light { display: block; }
+			:host(.ao3-full-page-mode) .fab-status-light { display: block; }
 			.fab-status-light.status-idle { background-color: #2196F3; }
 			.fab-status-light.status-translating { background-color: #4CAF50; animation: fab-breathe 2.5s infinite ease-in-out; }
 			.fab-status-light.status-retrying { background-color: #FFC107; animation: fab-breathe 2.5s infinite ease-in-out; }
@@ -27191,6 +27234,7 @@ Your task is to translate multiple text segments provided by the user. For each 
 			.settings-group.settings-group-select .settings-control.settings-select { padding-right: 40px; }
 			.settings-group.settings-group-select::after { content: ''; position: absolute; right: 14px; top: 20px; transform: translateY(-50%) rotate(0deg); width: .65em; height: .65em; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23666%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-13%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2013l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-13%200-5-1.9-9.4-5.4-13z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: center; background-size: contain; pointer-events: none; }
 			.settings-group.settings-group-select.dropdown-active::after { transform: translateY(-50%) rotate(180deg); }
+			#custom-service-editor { display: flex; flex-direction: column; gap: 16px; }
 			.input-wrapper { position: relative; }
 			.input-wrapper .settings-input { padding-right: 52px; }
 			.input-wrapper .settings-input.expandable-input { padding-right: 12px; }
@@ -27200,6 +27244,10 @@ Your task is to translate multiple text segments provided by the user. For each 
 			input[type=number] { -moz-appearance: textfield; }
 			.settings-action-button-inline { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--ao3-primary); font-size: 14px; font-weight: 500; cursor: pointer; padding: 4px 0; display: flex; align-items: center; justify-content: center; width: 42px; box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
 			.settings-action-button-inline:disabled { opacity: 1; cursor: default; pointer-events: none; }
+			#btn-analytics-secret-save { min-height: 24px; }
+			#btn-analytics-secret-save svg { width: 16px; height: 16px; fill: currentColor; animation: aot-analytics-spin 1s linear infinite; }
+			@keyframes aot-analytics-spin { to { transform: rotate(360deg); } }
+			@media (prefers-reduced-motion: reduce) { #btn-analytics-secret-save svg { animation: none; } }
 			.data-sync-actions-container { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; margin-top: -10px; margin-bottom: -10px; overflow: visible; }
 			.data-sync-action-btn { background: none; border: none; color: var(--ao3-primary); font-size: 13px; font-weight: 500; cursor: pointer; padding: 2px 4px; text-align: center; outline: none; -webkit-tap-highlight-color: transparent; }
 			.language-swap-container { display: flex; align-items: center; gap: 2px; }
@@ -27212,6 +27260,7 @@ Your task is to translate multiple text segments provided by the user. For each 
 			.service-details-toggle-btn { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid var(--ao3-primary); border-top: 0; transition: transform 0.3s ease; }
 			.service-details-toggle-btn.collapsed { transform: rotate(180deg); }
 			.pseudo-select { cursor: pointer; height: 40px; line-height: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; display: flex; align-items: center; outline: none; -webkit-tap-highlight-color: transparent; }
+			#btn-view-imported-glossary:focus-visible { outline: 2px solid var(--ao3-primary); outline-offset: 2px; }
 			/* 媒体查询 */
 			@media (max-width: 767px) {
 				#ao3-trans-settings-panel {
@@ -27302,6 +27351,17 @@ Your task is to translate multiple text segments provided by the user. For each 
 			
 			#ao3-export-style-modal { max-width: 360px !important; width: 85%; height: 80vh; }
 			.style-editor-textarea { width: 100%; height: 100%; resize: none; border: none; outline: none; padding: 12px; font-family: monospace; font-size: 13px; background: var(--ao3-bg); color: var(--ao3-text); box-sizing: border-box; }
+			.style-editor-textarea::placeholder { color: var(--ao3-text-placeholder); -webkit-text-fill-color: var(--ao3-text-placeholder); opacity: 1; }
+
+			#ao3-app-toast-region { position: fixed; right: 24px; bottom: 24px; z-index: 2147483000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: min(560px, calc(100vw - 48px)); pointer-events: none; }
+			.ao3-app-toast { box-sizing: border-box; width: max-content; max-width: 100%; min-height: 56px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--ao3-border); border-radius: 8px; background: var(--ao3-bg); color: var(--ao3-text); box-shadow: 0 6px 22px rgba(30, 38, 60, 0.12); font: 16px/1.4 var(--ao3-font); animation: ao3-toast-in .15s ease-out; }
+			.ao3-app-toast-icon { width: 22px; height: 22px; flex: 0 0 22px; fill: currentColor; color: var(--ao3-primary); }
+			.ao3-app-toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+			.ao3-app-toast.is-error .ao3-app-toast-icon { color: var(--ao3-danger); }
+			.ao3-app-toast::after { content: '×'; flex: 0 0 auto; color: var(--ao3-text-secondary); font-size: 22px; font-weight: 300; line-height: 1; }
+			@keyframes ao3-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+			@media (max-width: 760px) { #ao3-app-toast-region { right: 16px; bottom: 16px; max-width: calc(100vw - 32px); } .ao3-app-toast { min-height: 52px; padding: 10px 14px; font-size: 15px; } }
+			@media (prefers-reduced-motion: reduce) { .ao3-app-toast { animation: none; } }
 
 			/* 深色模式 */
 			@media (prefers-color-scheme: dark) {
@@ -27378,59 +27438,6 @@ Your task is to translate multiple text segments provided by the user. For each 
 		shadowWrapper.className = 'notranslate';
 		shadowWrapper.style.pointerEvents = 'auto';
 		shadowRoot.appendChild(shadowWrapper);
-
-		protectSelectAllShadowRoot(shadowHost, shadowWrapper);
-	}
-
-	/**
-	 * 保护 Shadow DOM 全选逻辑
-	 */
-	function protectSelectAllShadowRoot(host, wrapper) {
-		let pointerInside = false;
-		host.addEventListener("pointerenter", () => pointerInside = true);
-		host.addEventListener("pointerleave", () => pointerInside = false);
-
-		window.addEventListener("keydown", (e) => {
-			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !e.shiftKey) {
-				const active = document.activeElement;
-
-				if (host.contains(active)) return;
-				if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
-				if (active && active.shadowRoot) return;
-
-				if (pointerInside) {
-					e.preventDefault();
-					e.stopPropagation();
-					requestAnimationFrame(() => {
-						const sel = window.getSelection();
-						if (!sel) return;
-						sel.removeAllRanges();
-						const range = document.createRange();
-						range.selectNodeContents(wrapper);
-						sel.addRange(range);
-					});
-					return;
-				}
-
-				if (active === document.body || !active) {
-					e.preventDefault();
-					e.stopPropagation();
-					requestAnimationFrame(() => {
-						const sel = window.getSelection();
-						if (!sel) return;
-						sel.removeAllRanges();
-						const before = document.createRange();
-						before.setStart(document.body, 0);
-						before.setEndBefore(host);
-						const after = document.createRange();
-						after.setStartAfter(host);
-						after.setEnd(document.body, document.body.childNodes.length);
-						sel.addRange(before);
-						sel.addRange(after);
-					});
-				}
-			}
-		}, true);
 	}
 
 	/**
@@ -31854,7 +31861,6 @@ const I18N = {
 		},
 	}
 };
-
 /* ==AOT-SPLIT:REGION zh-cn END== */
 	/**
 	 * 脚本主入口检查
