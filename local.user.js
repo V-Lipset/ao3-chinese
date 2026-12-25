@@ -2,7 +2,7 @@
 // @name         AO3 Translator
 // @namespace    https://github.com/V-Lipset/ao3-chinese
 // @description  为 AO3 打造的中文阅读体验增强工具，支持 UI 界面汉化与多种翻译服务的实时内容翻译。
-// @version      1.10.3-2026-12-25
+// @version      1.10.4-2026-12-25
 // @author       V-Lipset
 // @license      GPL-3.0
 // @include      http*://archiveofourown.org/*
@@ -1628,83 +1628,85 @@ For each input segment, translate in three internal steps:
 		return h.toString(36);
 	}
 
-	/**
-	 * 收集根节点下所有文本节点的值
-	 */
-	function collectTextNodeValues(root) {
-		if (!root) return [''];
-		if (!document || !document.createTreeWalker) return [root.textContent || ''];
-		const values = [];
-		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-			acceptNode: (node) => {
-				if (node.parentElement && node.parentElement.closest('[data-glossary-applied="true"]')) {
-					return NodeFilter.FILTER_REJECT;
-				}
-				return NodeFilter.FILTER_ACCEPT;
-			}
-		});
-		let n;
-		while ((n = walker.nextNode())) values.push(n.nodeValue || '');
-		return values;
+	const wordCharacter = '[\\p{Script=Latin}\\p{M}\\p{Nd}]';
+	const beforeWord = new RegExp(wordCharacter + '(?![\\s\\S])', 'u');
+	const afterWord = new RegExp('^' + wordCharacter, 'u');
+	const wordBase = /(?:\p{Nd}|(?=\p{L})[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}])/u.source;
+	const wordNeighbor = '(?:' + wordBase + '|_)';
+	const marks = /\p{M}/u.source;
+	const termStartBoundary = '(?!(?=' + wordBase + ')(?<=' + wordNeighbor + marks + '*))';
+	const termEndBoundary = '(?!(?=' + wordNeighbor + ')(?<=' + wordBase + marks + '*))(?!' + marks + ')';
+	const termStart = new RegExp(termStartBoundary, 'uy');
+	const termEnd = new RegExp(termEndBoundary, 'uy');
+	const segmenter = typeof Intl.Segmenter === 'function'
+		? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+		: null;
+
+	function glossaryWordBefore(text, index) {
+		return beforeWord.test(text.slice(Math.max(0, index - 2), index));
 	}
 
-	/**
-	 * 对文本节点值数组运行轻量术语匹配
-	 */
-	function computePerTextHits(textNodeValues, preparedRules) {
-		const hitRuleIds = [];
-		const addHit = (rule) => {
-			const key = `${rule.id}:${rule.matchStrategy || ''}:${rule.type || ''}:${rule.replacement}`;
-			if (hitRuleIds.indexOf(key) === -1) hitRuleIds.push(key);
-		};
-		if (!textNodeValues || !preparedRules) return { hitRuleIds, fingerprint: djb2('0') };
-		const nodes = typeof textNodeValues === 'string' ? [textNodeValues] : textNodeValues;
-		const fullText = nodes.join('');
+	function glossaryWordAfter(text, index) {
+		return afterWord.test(text.slice(index, index + 2));
+	}
 
-		// 1. regex 策略
-		const plan = preparedRules.executionPlan;
-		if (plan && plan.length) {
-			for (const nodeText of nodes) {
-				if (!nodeText) continue;
-				for (const planItem of plan) {
-					if (planItem.type === 'combined') {
-						const re = planItem.regex;
-						re.lastIndex = 0;
-						let m;
-						while ((m = re.exec(nodeText)) !== null) {
-							const gi = m.slice(1).findIndex(v => v !== undefined);
-							if (gi >= 0 && planItem.rules[gi]) addHit(planItem.rules[gi]);
-							if (m[0].length === 0) re.lastIndex++;
-						}
-					} else {
-						const re = planItem.rule.regex;
-						re.lastIndex = 0;
-						if (re.test(nodeText)) addHit(planItem.rule);
-					}
-				}
-			}
+	function isGlossaryTermStart(text, index) {
+		termStart.lastIndex = index;
+		return termStart.test(text);
+	}
+
+	function isGlossaryTermEnd(text, index) {
+		termEnd.lastIndex = index;
+		return termEnd.test(text);
+	}
+
+	function literalGlossaryPattern(term) {
+		const escaped = term.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g, '\\$&');
+		return termStartBoundary + escaped + termEndBoundary;
+	}
+
+	function glossaryTextView(source, insensitive = false, chunks) {
+		let normalized = source.normalize('NFC');
+		const parts = chunks ?? [source];
+		if (normalized !== source && chunks) normalized = chunks.map(part => part.normalize('NFC')).join('');
+		const text = insensitive ? normalized.toLowerCase() : normalized;
+		if (source.length === text.length && source === normalized) {
+			return { text, offset: (index) => index };
 		}
-
-		// 2. dom 策略
-		const domRules = preparedRules.domRules;
-		if (domRules && domRules.length) {
-			const lowerText = fullText.toLowerCase();
-			for (const rule of domRules) {
-				const searchText = rule.isGeneral ? lowerText : fullText;
-				let allFound = true;
-				for (const partForms of rule.parts) {
-					let found = false;
-					for (const form of partForms) {
-						const fStr = rule.isGeneral ? form.toLowerCase() : form;
-						if (searchText.indexOf(fStr) !== -1) { found = true; break; }
-					}
-					if (!found) { allFound = false; break; }
+		const offsets = new Map([[0, 0]]);
+		let cursor = 0;
+		let sourceStart = 0;
+		for (const part of parts) {
+			const segments = segmenter?.segment(part) ?? Array.from(
+				part.matchAll(/(?:[\u1100-\u115f][\u1160-\u11a7][\u11a8-\u11ff]?|[\uac00-\ud7a3][\u11a8-\u11ff])\p{M}*|\P{M}\p{M}*|\p{M}+/gu),
+				({ 0: segment, index }) => ({ segment, index })
+			);
+			for (const { segment, index } of segments) {
+				const nfc = segment.normalize('NFC');
+				const length = insensitive ? nfc.toLowerCase().length : nfc.length;
+				const start = sourceStart + index;
+				if (segment.length === length && segment === nfc) {
+					for (let i = 1; i <= length; i++) offsets.set(cursor + i, start + i);
+				} else {
+					offsets.set(cursor + length, start + segment.length);
 				}
-				if (allFound) addHit(rule);
+				cursor += length;
 			}
+			sourceStart += part.length;
 		}
+		return { text, offset: (index) => offsets.get(index) };
+	}
 
-		return { hitRuleIds, fingerprint: djb2(hitRuleIds.length ? hitRuleIds.sort().join('|') : '0') };
+	function computePerTextHits(paragraph, preparedRules) {
+		const hitRuleIds = new Set();
+		if (preparedRules && (preparedRules.domRules.length || preparedRules.executionPlan.length)) {
+			const pm = new PlaceholderManager();
+			_preprocessParagraph(paragraph, preparedRules, pm, rule => {
+				hitRuleIds.add([rule.id, rule.matchStrategy, rule.type, rule.replacement].join(':'));
+			}, false);
+		}
+		const ids = Array.from(hitRuleIds).sort();
+		return { hitRuleIds: ids, fingerprint: djb2(ids.length ? ids.join('|') : '0') };
 	}
 
 	// 配置指纹双层 memo
@@ -21187,7 +21189,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			const context = shouldIncludeContext(p.original, textContent.length)
 				? getLightweightCacheContext(p.original)
 				: null;
-			const perTextHitHash = computePerTextHits(collectTextNodeValues(p.original), preparedRules).fingerprint;
+			const perTextHitHash = computePerTextHits(p.original, preparedRules).fingerprint;
 			return buildStableCacheKey(p.content, fromLang, toLang, scopeId, context, perTextHitHash);
 		}));
 
@@ -21232,7 +21234,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				cached = legacyResults[i];
 			}
 
-			if (cached && cached.entryCfg !== undefined && cached.entryCfg !== currentEntryCfg) {
+			if (cached && cached.entryCfg !== currentEntryCfg) {
 				cached = null;
 			}
 
@@ -21374,12 +21376,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	}) {
 		const pm = new PlaceholderManager();
 		const preprocessedMisses = [];
+		let glossaryHits = 0;
 
 		TimeSlicer.reset();
 		for (let i = 0; i < misses.length; i++) {
 			if (isCancelled()) throw createCancellationError();
 			const p = misses[i].p;
-			const processedNode = _preprocessParagraph(p.original, preparedRules, pm);
+			const processedNode = _preprocessParagraph(p.original, preparedRules, pm, () => { glossaryHits++; });
 			TextNormalizer.normalizeNode(processedNode);
 			preprocessedMisses.push(processedNode);
 			await TimeSlicer.yieldIfNeeded();
@@ -21388,6 +21391,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 		Logger.info('Translation', '任务开始', {
 			engine: engineName,
 			paragraphs: misses.length,
+			glossaryHits,
 			placeholders: pm.placeholders.size,
 			cacheMisses: misses.length
 		}, reqId);
@@ -22007,18 +22011,19 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	/**
 	 * 预处理单个段落 DOM 节点：先正则/字面量策略，再 DOM 策略
 	 */
-	function _preprocessParagraph(p, preparedRules, pm) {
+	function _preprocessParagraph(p, preparedRules, pm, onHit = null, trackUsage = true) {
 		const clone = p.cloneNode(true);
 		const { domRules, executionPlan } = preparedRules;
-		_applyRegexRules(clone, executionPlan, pm);
-		_applyDomRules(clone, domRules, pm);
+		const protectedNodes = new WeakSet();
+		_applyRegexRules(clone, executionPlan, pm, onHit, trackUsage, protectedNodes);
+		_applyDomRules(clone, domRules, pm, onHit, trackUsage, protectedNodes);
 		return clone;
 	}
 
 	/**
 	 * 正则/字面量策略：按 executionPlan 逐文本节点替换匹配为占位符
 	 */
-	function _applyRegexRules(clone, executionPlan, pm) {
+	function _applyRegexRules(clone, executionPlan, pm, onHit, trackUsage, protectedNodes) {
 		// 1. 正则规则处理
 		if (executionPlan && executionPlan.length > 0) {
 			const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, {
@@ -22040,15 +22045,28 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				if (!currentNode.parentNode) continue;
 				const text = currentNode.nodeValue;
 				if (!text) continue;
+				let normalized;
 
 				for (const planItem of executionPlan) {
 					const regex = planItem.regex || planItem.rule.regex;
 					regex.lastIndex = 0;
-					const match = regex.exec(text);
-					if (match) {
+					const view = planItem.type === 'combined'
+						? (normalized ??= glossaryTextView(text))
+						: null;
+					let match = regex.exec(view?.text ?? text);
+					let matchIndex = match?.index;
+					let matchEnd = match ? match.index + match[0].length : undefined;
+					if (view) {
+						while (match) {
+							matchIndex = view.offset(match.index);
+							matchEnd = view.offset(match.index + match[0].length);
+							if (matchIndex !== undefined && matchEnd !== undefined) break;
+							match = regex.exec(view.text);
+						}
+					}
+					if (match && matchIndex !== undefined && matchEnd !== undefined && matchEnd > matchIndex) {
 						const fragment = document.createDocumentFragment();
-						const matchedText = match[0];
-						const matchIndex = match.index;
+						const matchedText = text.slice(matchIndex, matchEnd);
 
 						if (matchIndex > 0) {
 							fragment.appendChild(document.createTextNode(text.substring(0, matchIndex)));
@@ -22069,23 +22087,26 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 						}
 
 						const placeholder = pm.create(finalValue, rule, matchedText);
-						bumpUsageCounter(ANALYTICS_KEY_USAGE_GLOSSARY_HITS);
+						onHit?.(rule);
+						if (trackUsage) bumpUsageCounter(ANALYTICS_KEY_USAGE_GLOSSARY_HITS);
 
 						// 空格垫补逻辑
-						const prevChar = matchIndex > 0 ? text[matchIndex - 1] : '';
-						const nextChar = matchIndex + matchedText.length < text.length ? text[matchIndex + matchedText.length] : '';
 
 						let paddedPlaceholder = placeholder;
-						if (/[a-zA-Z0-9]/.test(prevChar)) paddedPlaceholder = ' ' + paddedPlaceholder;
-						if (/[a-zA-Z0-9]/.test(nextChar)) paddedPlaceholder = paddedPlaceholder + ' ';
+						const before = view ? glossaryWordBefore(text, matchIndex) : /[a-zA-Z0-9]/.test(text[matchIndex - 1] || '');
+						const after = view ? glossaryWordAfter(text, matchEnd) : /[a-zA-Z0-9]/.test(text[matchEnd] || '');
+						if (before) paddedPlaceholder = ' ' + paddedPlaceholder;
+						if (after) paddedPlaceholder = paddedPlaceholder + ' ';
 
-						fragment.appendChild(document.createTextNode(paddedPlaceholder));
+						const placeholderNode = document.createTextNode(paddedPlaceholder);
+						protectedNodes.add(placeholderNode);
+						fragment.appendChild(placeholderNode);
 
 						if (matchIndex + matchedText.length < text.length) {
 							fragment.appendChild(document.createTextNode(text.substring(matchIndex + matchedText.length)));
 						}
 
-						const newNodes = Array.from(fragment.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue);
+						const newNodes = Array.from(fragment.childNodes).filter(node => node !== placeholderNode && node.nodeType === Node.TEXT_NODE && node.nodeValue);
 						if (newNodes.length > 0) {
 							nodesToProcess.unshift(...newNodes);
 						}
@@ -22102,10 +22123,10 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	/**
 	 * DOM 策略：跨节点文本匹配 + 词形，替换为占位符
 	 */
-	function _applyDomRules(clone, domRules, pm) {
+	function _applyDomRules(clone, domRules, pm, onHit, trackUsage, protectedNodes) {
 		// 2. DOM 规则处理
 		if (domRules.length > 0) {
-			let plainText = '';
+			const chunks = [];
 			const textMap =[];
 			const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
 				acceptNode: (node) => {
@@ -22119,29 +22140,37 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			let node;
 			while ((node = walker.nextNode())) {
 				if (node.nodeType === Node.TEXT_NODE) {
+					if (protectedNodes.has(node)) {
+						textMap.push({ node, offset: -1 });
+						chunks.push('\u0002');
+						continue;
+					}
 					const val = node.nodeValue;
 					for (let i = 0; i < val.length; i++) {
 						textMap.push({ node, offset: i });
 					}
-					plainText += val;
+					chunks.push(val);
 				} else if (node.nodeType === Node.ELEMENT_NODE) {
 					if (['EM', 'STRONG', 'B', 'I', 'U', 'SPAN', 'CODE', 'A', 'KBD', 'SAMP', 'VAR', 'SUB', 'SUP', 'MARK', 'RUBY', 'RT', 'RP', 'BDI', 'BDO', 'WBR'].includes(node.tagName.toUpperCase())) {
 						textMap.push({ node, offset: -1, isTag: true });
-						plainText += '\u0001';
+						chunks.push('\u0001');
 					} else {
 						textMap.push({ node, offset: -1, isBoundary: true });
-						plainText += '\u0002';
+						chunks.push('\u0002');
 					}
 				}
 			}
 
+			const plainText = chunks.join('');
 			if (plainText.length > 0) {
 				const used = new Uint8Array(plainText.length);
 				const allMatches =[];
-				const lowerPlainText = plainText.toLowerCase();
+				const sensitiveView = glossaryTextView(plainText, false, chunks);
+				const generalView = domRules.some(rule => rule.isGeneral) ? glossaryTextView(plainText, true, chunks) : sensitiveView;
 
 				for (const rule of domRules) {
-					const searchText = rule.isGeneral ? lowerPlainText : plainText;
+					const view = rule.isGeneral ? generalView : sensitiveView;
+					const searchText = view.text;
 					if (rule.isUnordered) {
 						const numParts = rule.parts.length;
 						const instances =[];
@@ -22171,7 +22200,8 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 						
 						for (let i = 0; i < instances.length; i++) {
 							const startInst = instances[i];
-							if (used[startInst.start]) continue;
+							const rawStart = view.offset(startInst.start);
+							if (rawStart === undefined || used[rawStart] || !isGlossaryTermStart(searchText, startInst.start)) continue;
 							
 							const chain =[startInst];
 							const seenParts = new Set([startInst.partIndex]);
@@ -22183,7 +22213,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 								if (seenParts.has(nextInst.partIndex)) continue;
 								if (nextInst.start < currentEnd) continue;
 								
-								const gap = plainText.substring(currentEnd, nextInst.start);
+								const gap = searchText.substring(currentEnd, nextInst.start);
 
 								if (gap.length > MAX_ALLOWED_GAP_LENGTH) break;
 
@@ -22197,15 +22227,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 							if (seenParts.size === numParts) {
 								const matchStart = chain[0].start;
 								const matchEnd = chain[chain.length - 1].end;
-								const prevChar = matchStart === 0 ? ' ' : plainText[matchStart - 1];
-								const nextChar = matchEnd < plainText.length ? plainText[matchEnd] : ' ';
-								
-								if (!/[a-zA-Z0-9]/.test(prevChar) && !/[a-zA-Z0-9]/.test(nextChar)) {
+								const rawEnd = view.offset(matchEnd);
+								if (rawEnd !== undefined && isGlossaryTermEnd(searchText, matchEnd)) {
 									let isOverlap = false;
-									for(let k = matchStart; k < matchEnd; k++) { if(used[k]) { isOverlap = true; break; } }
+									for(let k = rawStart; k < rawEnd; k++) { if(used[k]) { isOverlap = true; break; } }
 									if (!isOverlap) {
-										allMatches.push({ start: matchStart, end: matchEnd, rule });
-										for(let k = matchStart; k < matchEnd; k++) used[k] = 1;
+										allMatches.push({ start: rawStart, end: rawEnd, rule });
+										for(let k = rawStart; k < rawEnd; k++) used[k] = 1;
 									}
 								}
 							}
@@ -22217,34 +22245,23 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 							const formStr = rule.isGeneral ? firstForm.toLowerCase() : firstForm;
 							let pos = 0;
 							while ((pos = searchText.indexOf(formStr, pos)) !== -1) {
-								if (used[pos]) {
+								const rawStart = view.offset(pos);
+								if (rawStart === undefined || used[rawStart] || !isGlossaryTermStart(searchText, pos)) {
 									pos++;
 									continue;
 								}
 								
-								let currentI = pos;
-								let matchStart = pos;
+								let currentI = pos + formStr.length;
 								let matchEnd = -1;
 								let matchedAll = true;
-								
-								const prevChar = currentI === 0 ? ' ' : plainText[currentI - 1];
-								if (/[a-zA-Z0-9]/.test(prevChar)) {
-									pos++;
-									continue;
-								}
-								
-								currentI += formStr.length;
+
 								if (rule.parts.length === 1) {
 									matchEnd = currentI;
-									const nextChar = currentI < plainText.length ? plainText[currentI] : ' ';
-									if (/[a-zA-Z0-9]/.test(nextChar)) {
-										matchedAll = false;
-									}
 								} else {
 									for (let pIdx = 1; pIdx < rule.parts.length; pIdx++) {
 										let sepLen = 0;
-										while (currentI + sepLen < plainText.length) {
-											const c = plainText[currentI + sepLen];
+										while (currentI + sepLen < searchText.length) {
+											const c = searchText[currentI + sepLen];
 											if (/[\s\u0001\-－﹣—–]/.test(c)) sepLen++;
 											else break;
 										}
@@ -22265,8 +22282,6 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 											currentI += foundForm.length;
 											if (pIdx === rule.parts.length - 1) {
 												matchEnd = currentI;
-												const nextChar = currentI < plainText.length ? plainText[currentI] : ' ';
-												if (/[a-zA-Z0-9]/.test(nextChar)) { matchedAll = false; break; }
 											}
 										} else {
 											matchedAll = false;
@@ -22275,12 +22290,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 									}
 								}
 								
-								if (matchedAll && matchStart !== -1 && matchEnd !== -1) {
+								const rawEnd = view.offset(matchEnd);
+								if (matchedAll && rawEnd !== undefined && matchEnd >= 0 && isGlossaryTermEnd(searchText, matchEnd)) {
 									let isOverlap = false;
-									for(let k = matchStart; k < matchEnd; k++) { if(used[k]) { isOverlap = true; break; } }
+									for(let k = rawStart; k < rawEnd; k++) { if(used[k]) { isOverlap = true; break; } }
 									if (!isOverlap) {
-										allMatches.push({ start: matchStart, end: matchEnd, rule });
-										for(let k = matchStart; k < matchEnd; k++) used[k] = 1;
+										allMatches.push({ start: rawStart, end: rawEnd, rule });
+										for(let k = rawStart; k < rawEnd; k++) used[k] = 1;
 									}
 								}
 								pos++;
@@ -22304,10 +22320,10 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 						if (startMap && endMap && startMap.node && endMap.node) {
 							// 1. 在 range.extractContents() 破坏 DOM 之前，先安全读取前后字符
 							const prevChar = (startMap.offset > 0 && startMap.node.nodeValue) 
-								? startMap.node.nodeValue[startMap.offset - 1] 
+								? startMap.node.nodeValue.slice(Math.max(0, startMap.offset - 2), startMap.offset)
 								: '';
 							const nextChar = (endMap.offset + 1 < endMap.node.nodeValue.length && endMap.node.nodeValue) 
-								? endMap.node.nodeValue[endMap.offset + 1] 
+								? endMap.node.nodeValue.slice(endMap.offset + 1, endMap.offset + 3)
 								: '';
 
 							// 2. 提取节点内容
@@ -22323,12 +22339,13 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 							// 3. 生成占位符
 							const finalValue = match.rule.type === 'forbidden' ? originalHTML : match.rule.replacement;
 							const placeholder = pm.create(finalValue, match.rule, originalHTML);
-							bumpUsageCounter(ANALYTICS_KEY_USAGE_GLOSSARY_HITS);
+							onHit?.(match.rule);
+							if (trackUsage) bumpUsageCounter(ANALYTICS_KEY_USAGE_GLOSSARY_HITS);
 							
 							// 4. 智能垫补空格逻辑
 							let paddedPlaceholder = placeholder;
-							if (/[a-zA-Z0-9]/.test(prevChar)) paddedPlaceholder = ' ' + paddedPlaceholder;
-							if (/[a-zA-Z0-9]/.test(nextChar)) paddedPlaceholder = paddedPlaceholder + ' ';
+							if (glossaryWordBefore(prevChar, prevChar.length)) paddedPlaceholder = ' ' + paddedPlaceholder;
+							if (glossaryWordAfter(nextChar, 0)) paddedPlaceholder = paddedPlaceholder + ' ';
 
 							range.insertNode(document.createTextNode(paddedPlaceholder));
 						}
@@ -24846,7 +24863,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 	 * 术语表引擎版本号
 	 * 仅在修改了术语表底层解析逻辑（如分词算法、正则生成规则等）时，才手动递增此常量
 	 */
-	const GLOSSARY_ENGINE_VERSION = 4;
+	const GLOSSARY_ENGINE_VERSION = 5;
 
 	const RESIDUAL_SEP_RE = /[=＝:：]/;
 	const BRACKET_DEPTH_MAP = { '(': 1, ')': -1, '[': 1, ']': -1, '{': 1, '}': -1, '（': 1, '）': -1, '【': 1, '】': -1, '「': 1, '」': -1 };
@@ -25769,6 +25786,9 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			}
 		}
 
+		if (!normalizedTerm) return;
+		const originalTerm = normalizedTerm;
+		if (!isRegex) normalizedTerm = normalizedTerm.normalize('NFC');
 		const sanitizedTrans = sanitizeTranslation(translation);
 
 		const lowerTerm = normalizedTerm.toLowerCase();
@@ -25827,16 +25847,12 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 			id: djb2(`r:${glossaryIndex}:${isSensitive ? 's' : 'i'}:${lengthBonus}:${normalizedTerm}`)
 		};
 		} else if (isLiteral) {
-			const escaped = normalizedTerm.replace(/([.*+?^${}()|[\]\\])/g, '\\$&');
-			const prefix = /^[a-zA-Z0-9]/.test(normalizedTerm) ? '\\b' : '';
-			const suffix = /[a-zA-Z0-9]$/.test(normalizedTerm) ? '\\b' : '';
-			const pattern = prefix + escaped + suffix;
-			const flags = isSensitive ? 'g' : 'gi';
+			const pattern = literalGlossaryPattern(normalizedTerm);
 			ruleObject = {
 				type: isForbidden ? 'forbidden' : 'term', matchStrategy: 'regex',
-				regex: new RegExp(pattern, flags),
-				replacement: isForbidden ? normalizedTerm : sanitizedTrans,
-				glossaryIndex, source: sourceName, originalTerm: normalizedTerm,
+				regex: new RegExp(pattern, isSensitive ? 'gu' : 'giu'),
+				replacement: isForbidden ? originalTerm : sanitizedTrans,
+				glossaryIndex, source: sourceName, originalTerm,
 				sortLength: lengthBonus, isSensitive,
 				id: djb2(`t:${glossaryIndex}:${isSensitive ? 's' : 'i'}:${lengthBonus}:${normalizedTerm}`)
 			};
@@ -25855,7 +25871,7 @@ h1, h2, h3, h4, h5, h6, .meta-heading { page-break-after: avoid; }
 				type: isForbidden ? 'forbidden' : 'term', matchStrategy: 'dom',
 				parts: termForms,
 				replacement: isForbidden ? termForms.map(partForms => Array.from(partForms)[0]).join(' ') : sanitizedTrans,
-				glossaryIndex, isGeneral: !isSensitive, source: sourceName, originalTerm: normalizedTerm,
+				glossaryIndex, isGeneral: !isSensitive, source: sourceName, originalTerm,
 				isUnordered: isUnordered,
 				sortLength: lengthBonus, isSensitive,
 				id: djb2(`d:${glossaryIndex}:${isSensitive ? 's' : 'i'}:${lengthBonus}:${normalizedTerm}`)
