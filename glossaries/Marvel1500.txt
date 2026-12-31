@@ -1,4 +1,4 @@
-版本号：1.0.1
+版本号：1.0.2
 维护者：阳光小比
 更新时间：2027-01-01
 
@@ -1036,7 +1036,7 @@ The Falcon and the Winter Soldier：猎鹰与冬兵
 What If...?：假如…？
 "She-Hulk: Attorney at Law"：女浩克：律师
 Echo：回声
-Agatha All Along：阿加莎：无所不在
+"Agatha All Along"：阿加莎：无所不在
 "Daredevil: Born Again"：夜魔侠：重生
 Ironheart：钢铁之心
 Marvel Zombies：漫威僵尸
