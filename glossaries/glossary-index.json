@@ -609,5 +609,15 @@
     "maintainer": "youlan033",
     "visibility": true,
     "feedback": "https://github.com/youlan033"
+  },
+  {
+    "name": "Marvel1500",
+    "tags": [
+      "漫威1500词条"
+    ],
+    "url": "https://raw.githubusercontent.com/chensen0401/ao3-chinese/refs/heads/main/glossaries/Marvel1500.txt",
+    "maintainer": "chensen0401",
+    "visibility": true,
+    "feedback": "https://github.com/chensen0401"
   }
 ]
