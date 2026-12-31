@@ -1,6 +1,6 @@
-版本号：1.0.0
+版本号：1.0.1
 维护者：阳光小比
-更新时间：2026-12-30
+更新时间：2027-01-01
 
 //小红书Deer304486-Ryan_Official老师自用的漫威术语表（约1500条），授权上传
 //此为老师原贴注意事项：基本包含大多数人名、名词、地点，看漫威相关的同人文基本上不会有太离谱的翻译，还加了点凹三tag相关
@@ -30,7 +30,7 @@ Jessica Drew：杰西卡·德鲁
 Spider-Woman：蜘蛛女侠
 Peter Porker：彼得·波克
 Spider-Ham：蜘蛛火腿
-Miguel O'Hara：米格尔·奥哈拉
+"Miguel O'Hara"：米格尔·奥哈拉
 Spider-Man 2099：蜘蛛侠2099
 Peni Parker：佩妮·帕克
 Cassandra Webb：卡桑德拉·韦伯
@@ -112,7 +112,7 @@ Grizzly：灰熊
 Hippo：河马人
 Human Fly：苍蝇人
 Hypno-Hustler：催眠浪子
-Jack O'Lantern：杰克南瓜灯
+"Jack O'Lantern"：杰克南瓜灯
 Jigsaw：拼图人
 Kangaroo：袋鼠人
 Lady Octopus：八爪夫人
@@ -214,12 +214,12 @@ Wong：王
 Ancient One：古一
 Karl Mordo：卡尔·莫度
 Black Panther：黑豹
-T'Challa：特查拉
+"T'Challa"：特查拉
 Shuri：苏睿
 Ramonda：拉曼达
 Nakia：娜吉雅
 Okoye：奥克耶
-M'Baku：姆巴库
+"M'Baku"：姆巴库
 Everett Ross：埃弗雷特·罗斯
 Ulysses Klaue：尤利西斯·克劳
 Killmonger：艾瑞克·克尔芒戈
@@ -549,9 +549,9 @@ Fantastic Four：神奇四侠
 Future Foundation：未来基金会
 New Avengers：新复仇者
 Parker Industries：派克工业
-Kingpin's Criminal Empire：金并犯罪帝国
+"Kingpin's Criminal Empire"：金并犯罪帝国
 Fisk Industries：菲斯克工业
-Wilson Fisk's Organization：威尔逊·菲斯克组织
+"Wilson Fisk's Organization"：威尔逊·菲斯克组织
 The Maggia：马吉亚
 Tracksuit Mafia：运动服黑手党
 Union Allied：联合联盟
@@ -576,32 +576,32 @@ The Triads：三合会
 Russian Mafia：俄罗斯黑手党
 Yashida Clan：矢志田家族
 La Cosa Nostra：科萨·诺斯特拉
-Fisk's Political Machine：菲斯克政治机器
-Fisk's Legal Front：菲斯克合法门面
-Fisk's Shadow Cabinet：菲斯克影子内阁
-Fisk's Bribery Network：菲斯克贿赂网络
-Fisk's Money Laundering Ring：菲斯克洗钱集团
-Fisk's Real Estate Holdings：菲斯克房地产控股
-Fisk's Dockworker Union：菲斯克码头工人工会
-Fisk's Trucking Cartel：菲斯克货运卡特尔
-Fisk's Waste Management Front：菲斯克废物管理门面
-Fisk's Construction Consortium：菲斯克建筑联合体
-Fisk's Import-Export Syndicate：菲斯克进出口辛迪加
-Fisk's Pharmaceutical Smuggling Ring：菲斯克药品走私集团
-Fisk's Weapons Trafficking Network：菲斯克军火贩运网络
-Fisk's Human Trafficking Pipeline：菲斯克人口贩卖渠道
-Fisk's Cybercrime Division：菲斯克网络犯罪部门
-Fisk's Counterfeit Goods Operation：菲斯克假冒商品运营
-Fisk's Gambling Empire：菲斯克赌博帝国
-Fisk's Loan Sharking Operation：菲斯克高利贷运营
-Fisk's Protection Racket：菲斯克保护费勒索
-Fisk's Insider Trading Ring：菲斯克内幕交易集团
-Fisk's Judicial Corruption Network：菲斯克司法腐败网络
-Fisk's Police Payoff System：菲斯克警方贿赂系统
-Fisk's Prison Gangs Alliance：菲斯克监狱帮派联盟
-Fisk's International Crime Syndicate：菲斯克国际犯罪辛迪加
+"Fisk's Political Machine"：菲斯克政治机器
+"Fisk's Legal Front"：菲斯克合法门面
+"Fisk's Shadow Cabinet"：菲斯克影子内阁
+"Fisk's Bribery Network"：菲斯克贿赂网络
+"Fisk's Money Laundering Ring"：菲斯克洗钱集团
+"Fisk's Real Estate Holdings"：菲斯克房地产控股
+"Fisk's Dockworker Union"：菲斯克码头工人工会
+"Fisk's Trucking Cartel"：菲斯克货运卡特尔
+"Fisk's Waste Management Front"：菲斯克废物管理门面
+"Fisk's Construction Consortium"：菲斯克建筑联合体
+"Fisk's Import-Export Syndicate"：菲斯克进出口辛迪加
+"Fisk's Pharmaceutical Smuggling Ring"：菲斯克药品走私集团
+"Fisk's Weapons Trafficking Network"：克军火贩运网络
+"Fisk's Human Trafficking Pipeline"：菲斯克人口贩卖渠道
+"Fisk's Cybercrime Division"：菲斯克网络犯罪部门
+"Fisk's Counterfeit Goods Operation"：菲斯克假冒商品运营
+"Fisk's Gambling Empire"：菲斯克赌博帝国
+"Fisk's Loan Sharking Operation"：菲斯克高利贷运营
+"Fisk's Protection Racket"：菲斯克保护费勒索
+"Fisk's Insider Trading Ring"：菲斯克内幕交易集团
+"Fisk's Judicial Corruption Network"：菲斯克司法腐败网络
+"Fisk's Police Payoff System"：菲斯克警方贿赂系统
+"Fisk's Prison Gangs Alliance"：菲斯克监狱帮派联盟
+"Fisk's International Crime Syndicate"：菲斯克国际犯罪辛迪加
 Rising Tide：涨潮组织
-Coulson's Team：科尔逊小组
+"Coulson's Team"：科尔逊小组
 Horizon Labs：地平线实验室
 Alchemax：炼金术公司
 F.E.A.S.T.：F.E.A.S.T. 救助站
@@ -618,7 +618,7 @@ VistaCorp：维斯塔集团
 Sentinel Services：哨兵服务
 Alkali-Transigen：碱湖-泛基因
 Reavers：掠夺者
-Xavier's School for Gifted Youngsters：泽维尔天才少年学校
+"Xavier's School for Gifted Youngsters"：泽维尔天才少年学校
 Coven Akkaba：阿卡巴女巫会
 Warwolves：战狼
 The Chaste：圣洁会
@@ -677,7 +677,7 @@ Ravagers：破坏者
 Nova Corps：新星军团
 Kree Empire：克里帝国
 Skrull Empire：斯克鲁尔帝国
-Shi'ar Empire：希阿帝国
+"Shi'ar Empire"：希阿帝国
 Inhumans：异人族
 Eternals：永恒族
 Celestials：天神族
@@ -704,7 +704,7 @@ Badoon：巴东人
 Centaurians：半人马星人
 Plutonians：冥王星人
 Rigellians：参宿七人
-Shi'ar：希阿人
+"Shi'ar"：希阿人
 Symbiotes：共生体
 Talokanil：塔罗肯人
 Flerken：弗莱肯
@@ -744,10 +744,10 @@ Sokovia：索科维亚
 Puente Antiguo：古桥
 Avengers Tower：复仇者大厦
 Stark Tower：斯塔克大厦
-Tony Stark's Mansion：托尼·斯塔克的大宅
+"Tony Stark's Mansion"：托尼·斯塔克的大宅
 Playground：游乐场
 Afterlife：来世
-Collector's Museum：收藏家的博物馆
+"Collector's Museum"：收藏家的博物馆
 Cloud Tombs of Praxius：普拉克西亚斯云墓
 Daisy Clover Milk Factory：优佳乳品牛奶工厂
 Griffith Hotel：格里菲斯酒店
@@ -768,11 +768,11 @@ Negative Zone：负区
 Baxter Building：巴克斯特大厦
 Four Freedoms Plaza：四自由广场
 Latveria：拉托维尼亚
-K'un-Lun：昆仑
+"K'un-Lun"：昆仑
 Shou-Lao：寿老
-Harlem's Paradise：哈莱姆天堂
-Pop's Barber Shop：波普理发店
-Josie's：乔西酒吧
+"Harlem's Paradise"：哈莱姆天堂
+"Pop's Barber Shop"：波普理发店
+"Josie's"：乔西酒吧
 Clinton Church：克林顿教堂
 Midland Circle：米德兰圆环
 Bus：巴士
@@ -788,7 +788,7 @@ Nidavellir：尼达维勒
 Niflheim：尼福尔海姆
 Muspelheim：穆斯贝尔海姆
 Hel：冥界
-Odin's Vault：奥丁的藏宝室
+"Odin's Vault"：奥丁的藏宝室
 Water of Sights：视觉之水
 Sakaar：萨卡星
 Vormir：沃米尔
@@ -807,7 +807,7 @@ Titan：泰坦
 Zen-Whoberi：泽霍贝里
 Contraxia：康特拉西亚
 Berhert：伯赫特
-Ego's Planet：伊戈星球
+"Ego's Planet"：伊戈星球
 Halfworld：半世界
 Monster Island：怪物岛
 Doomstadt：杜姆施塔特
@@ -839,11 +839,11 @@ Dark Elf Harrow：黑暗精灵飞船
 Aether：以太
 Yggdrasil：世界之树
 Bifrost Bridge：彩虹桥
-Widow's Bite：寡妇之咬
+"Widow's Bite"：寡妇之咬
 Mjolnir：雷神之锤
 Soul Forge：灵魂熔炉
-Sif's Sword and Shield：希芙的剑与盾
-Captain America's Shield：美国队长之盾
+"Sif's Sword and Shield"：希芙的剑与盾
+"Captain America's Shield"：美国队长之盾
 Scepter：权杖
 Berserker Staff：狂战士之棍
 HYDRA Tanks：九头蛇坦克
@@ -853,10 +853,10 @@ Terrigenesis：泰瑞根水晶
 Containment Module：隔离舱
 Suspension Gel：冻结凝胶
 Zephyr One：和风一号
-Phil Coulson's Prosthetic Hand：菲尔·科尔逊的仿生假手
+"Phil Coulson's Prosthetic Hand"：菲尔·科尔逊的仿生假手
 Lola：萝拉
 Toolbox：工具箱
-Star-Lord's Helmet：星爵的头盔
+"Star-Lord's Helmet"：星爵的头盔
 Dark Aster：暗星号
 Infinity Gauntlet：无限手套
 Particle Accelerator：粒子加速器
@@ -865,7 +865,7 @@ Darkforce：黑暗能量
 Ant-Man Suit：蚁人战衣
 Yellowjacket Suit：黄衫战衣
 Eye of Agamotto：阿加摩托之眼
-Loki's Scepter：洛基权杖
+"Loki's Scepter"：洛基权杖
 Cerebro：脑波强化机
 Danger Room：危境室
 Doombot：杜姆机器人
@@ -907,7 +907,7 @@ Darkhold：黑暗神书
 Necrosword：死灵之剑
 Twilight Sword：暮光之剑
 Serpent Crown：蛇冠
-Mandarin's Rings：满大人的十戒
+"Mandarin's Rings"：满大人的十戒
 Ebony Blade：黑檀之刃
 Bloodstone：血石
 
@@ -1004,43 +1004,43 @@ Nexus Being：枢纽存在
 Marvel Cinematic Universe：漫威电影宇宙
 The Incredible Hulk：无敌浩克
 Iron Man 2：钢铁侠2
-Captain America: The First Avenger：美国队长：复仇者先锋
+"Captain America: The First Avenger"：美国队长：复仇者先锋
 Iron Man 3：钢铁侠3
-Thor: The Dark World：雷神2：黑暗世界
-Captain America: The Winter Soldier：美国队长2：冬日战士
+"Thor: The Dark World"：雷神2：黑暗世界
+"Captain America: The Winter Soldier"：美国队长2：冬日战士
 Guardians of the Galaxy：银河护卫队
 Guardians of the Galaxy Vol. 2：银河护卫队2
-Avengers: Age of Ultron：复仇者联盟2：奥创纪元
-Captain America: Civil War：美国队长3：内战
-Spider-Man: Homecoming：蜘蛛侠：英雄归来
-Thor: Ragnarok：雷神3：诸神黄昏
-Avengers: Infinity War：复仇者联盟3：无限战争
-Ant-Man and the Wasp：蚁人2：黄蜂女现身
-Avengers: Endgame：复仇者联盟4：终局之战
-Spider-Man: Far From Home：蜘蛛侠：英雄远征
+"Avengers: Age of Ultron"：复仇者联盟2：奥创纪元
+"Captain America: Civil War"：美国队长3：内战
+"Spider-Man: Homecoming"：蜘蛛侠：英雄归来
+"Thor: Ragnarok"：雷神3：诸神黄昏
+"Avengers: Infinity War"：复仇者联盟3：无限战争
+"Ant-Man and the Wasp"：蚁人2：黄蜂女现身
+"Avengers: Endgame"：复仇者联盟4：终局之战
+"Spider-Man: Far From Home"：蜘蛛侠：英雄远征
 Shang-Chi and the Legend of the Ten Rings：尚气与十环传奇
-Spider-Man: No Way Home：蜘蛛侠：英雄无归
-Doctor Strange in the Multiverse of Madness：奇异博士2：疯狂多元宇宙
-Thor: Love and Thunder：雷神4：爱与雷霆
-Black Panther: Wakanda Forever：黑豹2：瓦坎达万岁
-Ant-Man and the Wasp: Quantumania：蚁人3：量子狂潮
+"Spider-Man: No Way Home"：蜘蛛侠：英雄无归
+"Doctor Strange in the Multiverse of Madness"：奇异博士2：疯狂多元宇宙
+"Thor: Love and Thunder"：雷神4：爱与雷霆
+"Black Panther: Wakanda Forever"：黑豹2：瓦坎达万岁
+"Ant-Man and the Wasp: Quantumania"：蚁人3：量子狂潮
 Guardians of the Galaxy Vol. 3：银河护卫队3
 The Marvels：惊奇队长2
 Deadpool & Wolverine：死侍与金刚狼
-Captain America: Brave New World：美国队长4：勇敢新世界
-The Fantastic Four: First Steps：神奇四侠：第一步
-Avengers: Doomsday：复仇者联盟：毁灭日
-Avengers: Secret Wars：复仇者联盟：秘密战争
+"Captain America: Brave New World"：美国队长4：勇敢新世界
+"The Fantastic Four: First Steps"：神奇四侠：第一步
+"Avengers: Doomsday"：复仇者联盟：毁灭日
+"Avengers: Secret Wars"：复仇者联盟：秘密战争
 WandaVision：旺达幻视
 The Falcon and the Winter Soldier：猎鹰与冬兵
 What If...?：假如…？
-She-Hulk: Attorney at Law：女浩克：律师
+"She-Hulk: Attorney at Law"：女浩克：律师
 Echo：回声
 Agatha All Along：阿加莎：无所不在
-Daredevil: Born Again：夜魔侠：重生
+"Daredevil: Born Again"：夜魔侠：重生
 Ironheart：钢铁之心
 Marvel Zombies：漫威僵尸
-X-Men '97：X战警97
+"X-Men '97"：X战警97
 Your Friendly Neighborhood Spider-Man：友好邻居蜘蛛侠
 The Defenders：捍卫者联盟
 The Punisher：惩罚者
