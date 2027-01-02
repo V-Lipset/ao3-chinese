@@ -1,4 +1,4 @@
-版本号：1.0.2
+版本号：1.0.3
 维护者：阳光小比
 更新时间：2027-01-01
 
@@ -687,7 +687,6 @@ Warriors Three：三勇士
 Chitauri：奇塔瑞
 Dark Elves：黑暗精灵
 Dwarves：矮人
-Kree：克里族
 Skrull：斯克鲁尔人
 Xandarians：山达尔人
 Krylorians：克瑞罗人
@@ -1289,7 +1288,6 @@ Cognitive Behavioral Therapy：认知行为疗法
 Medication：药物治疗
 Relapse：复发
 Aftercare：事后温存
-Unrequited love：不被回应的爱
 BAMF：超级无敌非常厉害
 Protective：富有保护欲的
 Explicit Sexual Content：明确的性描写内容
